@@ -166,9 +166,9 @@ input::-webkit-date-and-time-value{text-align:left}
 textarea.code{font:12px/1.4 ui-monospace,Menlo,monospace;word-break:break-all;min-height:90px}
 .scrim{position:fixed;inset:0;background:rgba(24,55,72,.28);z-index:20}
 .sheet{position:fixed;z-index:21;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;height:min(94%,900px);background:var(--bg);border-radius:18px 18px 0 0;display:flex;flex-direction:column;box-shadow:0 -6px 24px rgba(6,30,44,.2)}
-.sheet-h{flex:none;display:grid;grid-template-columns:5em 1fr 5em;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
+.sheet-h{flex:none;display:grid;grid-template-columns:6.5em 1fr 6.5em;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .sheet-h h2{font-size:16px;text-align:center;overflow-wrap:anywhere}
-.sheet-h button{justify-self:start;appearance:none;border:0;background:none;color:var(--accent-ink);font-weight:700;min-height:40px;cursor:pointer}
+.sheet-h button{justify-self:start;white-space:nowrap;padding:0 4px;appearance:none;border:0;background:none;color:var(--accent-ink);font-weight:700;min-height:40px;cursor:pointer}
 .sheet-b{flex:1;min-height:0;overflow-y:auto;padding:16px max(16px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
 .dlg{position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88%,380px);background:var(--bg);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 8px 30px rgba(6,30,44,.3)}
 .toast{position:fixed;z-index:40;left:4%;right:4%;margin-inline:auto;width:fit-content;max-width:440px;bottom:calc(76px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;font-size:13px;max-width:92%;display:flex;gap:10px;align-items:center}
@@ -222,8 +222,9 @@ const BASE_STAGES=[{id:'consider',label:'気になる',sh:'気になる'},{id:'s
 const STAGES=BASE_STAGES.slice();let stageIds=new Set(STAGES.map(x=>x.id));
 const MAXCUSTOM=10;
 function cleanCustom(a){const out=[],seen=new Set(BASE_STAGES.map(x=>x.id));(Array.isArray(a)?a:[]).slice(0,MAXCUSTOM).forEach(c=>{if(!c||typeof c!=='object')return;const id=String(c.id||'');const label=String(c.label||'').trim().slice(0,12);if(!/^c_[a-z0-9]+$/.test(id)||seen.has(id)||!label)return;seen.add(id);out.push({id,label,after:String(c.after||'')})});return out}
-function buildStages(custom){const out=BASE_STAGES.map(x=>Object.assign({},x));custom.forEach(c=>{let k=out.findIndex(x=>x.id===c.after);if(k<0)k=out.findIndex(x=>x.id==='offer')-1;out.splice(k+1,0,{id:c.id,label:c.label,sh:c.label.length>5?c.label.slice(0,5):c.label,custom:true})});return out}
-function rebuildStages(){const o=buildStages(S.custom||[]);STAGES.splice(0,STAGES.length,...o);stageIds=new Set(STAGES.map(x=>x.id))}
+function cleanNames(o){const out={};if(!o||typeof o!=='object')return out;BASE_STAGES.forEach(b=>{const v=typeof o[b.id]==='string'?o[b.id].trim().slice(0,12):'';if(v&&v!==b.label)out[b.id]=v});return out}
+function buildStages(custom,names){names=names||{};const out=BASE_STAGES.map(x=>{const y=Object.assign({},x);if(names[x.id]){y.label=names[x.id];y.sh=y.label.length>5?y.label.slice(0,5):y.label}return y});custom.forEach(c=>{let k=out.findIndex(x=>x.id===c.after);if(k<0)k=out.findIndex(x=>x.id==='offer')-1;out.splice(k+1,0,{id:c.id,label:c.label,sh:c.label.length>5?c.label.slice(0,5):c.label,custom:true})});return out}
+function rebuildStages(){const o=buildStages(S.custom||[],S.names);STAGES.splice(0,STAGES.length,...o);stageIds=new Set(STAGES.map(x=>x.id))}
 const stageLabel=id=>(STAGES.find(s=>s.id===id)||STAGES[0]).label;
 const stageIdx=id=>{const i=STAGES.findIndex(s=>s.id===id);return i<0?0:i};
 const isActive=id=>!['consider','offer','join','end'].includes(id);
@@ -235,7 +236,7 @@ const SERIES=['#34B6F2','#F29A34','#17A06C','#8A63E8','#D1495B','#6B7A8F'];const
 
 /* ===== データ ===== */
 const KEY='shukatsu-board-v3',KEY2='jiku-note-v1',KEY1='shukatsu-step-v1';
-let S={fresh:false,companies:[],custom:[],meta:{lastSavedAt:0,lastBackupAt:0,autoCloud:false}};
+let S={fresh:false,companies:[],custom:[],names:{},meta:{lastSavedAt:0,lastBackupAt:0,autoCloud:false}};
 let storageOk=true;
 
 function parseSalary(v){if(v===''||v==null)return '';let n=typeof v==='number'?v:parseFloat((String(v).match(/\d+(?:\.\d+)?/)||[''])[0]);if(!isFinite(n)||n<=0)return '';if(n>=1000)n=n/10000;return Math.round(n*10)/10}
@@ -245,7 +246,7 @@ function migLinks(c){const l=(Array.isArray(c.links)?c.links:[]).slice(0,50).map
 function insertItem(c,it){let k=-1;if(it.date){k=c.items.findIndex(x=>x.stage===it.stage&&(!x.date||x.date>it.date))}if(k<0)c.items.push(it);else c.items.splice(k,0,it)}
 function sCompany(c){c=c||{};const rate={};RATES.forEach(r=>{const v=clampN(c.rate&&c.rate[r.k],0,5);if(v)rate[r.k]=v});
  return{id:String(c.id||uid()),name:String(c.name||'').slice(0,100),stage:stageIds.has(c.stage)?c.stage:'entry',brand:String(c.brand||'').slice(0,300),rate,salary:parseSalary(c.salary),
- location:String(c.location||'').slice(0,60),url:'',color:/^(a[0-7]|#[0-9a-fA-F]{6})$/.test(c.color||'')?String(c.color).toLowerCase():'',note:String(c.note||'').slice(0,3000),
+ location:String(c.location||'').slice(0,60),url:'',ink:/^#[0-9a-fA-F]{6}$/.test(c.ink||'')?String(c.ink).toLowerCase():'',color:/^(a[0-7]|#[0-9a-fA-F]{6})$/.test(c.color||'')?String(c.color).toLowerCase():'',note:String(c.note||'').slice(0,3000),
  links:migLinks(c),
  items:(Array.isArray(c.items)?c.items.slice(0,200).map(sItem):[]).concat((Array.isArray(c.logs)?c.logs:[]).slice(0,300).map(l=>sItem({title:(l&&l.title)||'記録',type:'meet',date:l&&l.date,memo:l&&l.body,stage:l&&l.stage,done:true}))),sample:!!c.sample}}
 const guessType=t=>/返答|回答/.test(t)?'reply':/締切|提出|返信|ES|履歴書|承諾/.test(t)?'submit':'meet';
@@ -259,15 +260,15 @@ function fromOld(companiesRaw,v2){
 }
 function normalize(raw){
  if(!raw||typeof raw!=='object')throw new Error('データの形式が違います');
- const custom=cleanCustom(raw.customStages),prev=stageIds;
+ const custom=cleanCustom(raw.customStages),names=cleanNames(raw.stageNames),prev=stageIds;
  stageIds=new Set(buildStages(custom).map(x=>x.id));
  try{
   if(raw.core)return{companies:fromOld(raw.companies,true),customStages:[]};
-  if(Array.isArray(raw.episodes)||raw.v>=3)return{companies:(Array.isArray(raw.companies)?raw.companies:[]).slice(0,300).map(sCompany),customStages:custom};
+  if(Array.isArray(raw.episodes)||raw.v>=3)return{companies:(Array.isArray(raw.companies)?raw.companies:[]).slice(0,300).map(sCompany),customStages:custom,stageNames:names};
   return{companies:fromOld(raw.companies,false),customStages:[]};
  }finally{stageIds=prev}
 }
-const exportData=()=>({app:'job-hunt-notes',v:4,exportedAt:Date.now(),customStages:S.custom,companies:S.companies});
+const exportData=()=>({app:'job-hunt-notes',v:4,exportedAt:Date.now(),customStages:S.custom,stageNames:S.names,companies:S.companies});
 
 function sampleData(){
  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),sal=()=>R(44,72)/2,rt=()=>({loc:R(1,5),job:R(1,5),people:R(1,5),grow:R(1,5)});
@@ -301,19 +302,19 @@ function loadLocal0(){
  try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch(e){storageOk=false}
  const rd=k=>{try{return localStorage.getItem(k)}catch(e){storageOk=false;return null}};
  let raw=rd(KEY);
- if(raw){try{const o=JSON.parse(raw),n=normalize(o);S.custom=n.customStages;rebuildStages();S.companies=n.companies;S.meta=Object.assign(S.meta,o.meta||{});if(S.companies.length&&S.companies.every(c=>c.sample)&&S.meta.sampleV!==3){sampleData();S.fresh=true}return}catch(e){try{localStorage.setItem(KEY+'-rescue',raw)}catch(_){}}}
+ if(raw){try{const o=JSON.parse(raw),n=normalize(o);S.custom=n.customStages;S.names=n.stageNames||{};rebuildStages();S.companies=n.companies;S.meta=Object.assign(S.meta,o.meta||{});if(S.companies.length&&S.companies.every(c=>c.sample)&&S.meta.sampleV!==3){sampleData();S.fresh=true}return}catch(e){try{localStorage.setItem(KEY+'-rescue',raw)}catch(_){}}}
  for(const k of [KEY2,KEY1]){raw=rd(k);if(!raw)continue;
   try{const o=JSON.parse(raw),n=normalize(o);if(n.companies.some(c=>!c.sample)){S.companies=n.companies;S.meta=Object.assign(S.meta,o.meta||{});return}}catch(e){}}
  sampleData();S.fresh=true;
 }
-function saveLocal(){S.meta.lastSavedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify({v:4,customStages:S.custom,companies:S.companies,meta:S.meta}));storageOk=true}catch(e){storageOk=false}}
+function saveLocal(){S.meta.lastSavedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify({v:4,customStages:S.custom,stageNames:S.names,companies:S.companies,meta:S.meta}));storageOk=true}catch(e){storageOk=false}}
 function commit(){saveLocal();scheduleCloud()}
 
 /* ===== バックアップ ===== */
 function toCode(){const bytes=new TextEncoder().encode(JSON.stringify(exportData()));let bin='';bytes.forEach(b=>{bin+=String.fromCharCode(b)});return 'JKU2.'+btoa(bin)}
 function fromCode(code){code=String(code||'').replace(/\s+/g,'');if(!/^(JKU2|JKU1|SHK1)\./.test(code))throw new Error('コードの形式が違います。「JKU2.」で始まるコードを貼り付けてください。');
  const bin=atob(code.slice(5));const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return normalize(JSON.parse(new TextDecoder().decode(bytes)))}
-function applyRestore(n){S.custom=n.customStages||[];rebuildStages();S.companies=n.companies;ui.sel=null;saveLocal();render();toast('復元しました（企業 '+n.companies.length+'件）')}
+function applyRestore(n){S.custom=n.customStages||[];S.names=n.stageNames||{};rebuildStages();S.companies=n.companies;ui.sel=null;saveLocal();render();toast('復元しました（企業 '+n.companies.length+'件）')}
 function markBackup(){S.meta.lastBackupAt=Date.now();saveLocal()}
 const cloud={state:'checking',db:null,uid:null,savedAt:0,count:0,busy:false,dl:null,checked:false,hasReal:false,last:null,lastN:null,prev:null};
 const isPristine=()=>S.companies.length>0&&S.companies.every(c=>c.sample);
@@ -451,7 +452,8 @@ const coHex=c=>{if(c.color&&c.color[0]==='#'){const n=parseInt(c.color.slice(1),
 const ini=c=>(String(c.name||'?').replace(/^サンプル/,'')||'?').charAt(0);
 const inkOn=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?'#10222F':'#FFFFFF'};
 const isPale=h=>{const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255;return 0.299*r+0.587*g+0.114*b>=240};
-const av=(c,lg)=>'<div class="av '+(lg?'lg ':'')+(c.color&&c.color[0]==='#'?'':avCls(c))+'"'+(c.color&&c.color[0]==='#'?' style="background:'+c.color+';color:'+inkOn(c.color)+(isPale(c.color)?';box-shadow:inset 0 0 0 1px rgba(16,34,47,.18)':'')+'"':'')+' aria-hidden="true">'+esc(ini(c))+'</div>';
+const av=(c,lg)=>{const hx=!!(c.color&&c.color[0]==='#'),st=[];if(hx){st.push('background:'+c.color,'color:'+(c.ink||inkOn(c.color)));if(isPale(c.color))st.push('box-shadow:inset 0 0 0 1px rgba(16,34,47,.18)')}else if(c.ink)st.push('color:'+c.ink);
+ return '<div class="av '+(lg?'lg ':'')+(hx?'':avCls(c))+'"'+(st.length?' style="'+st.join(';')+'"':'')+' aria-hidden="true">'+esc(ini(c))+'</div>'};
 function stagePill(id){const cls=isGood(id)?'good':id==='end'?'gray':'';return '<span class="pill '+cls+'">'+esc(stageLabel(id))+'</span>'}
 function relPill(n){const cls=n<0?'bad':n<=1?'warn':'';return '<span class="pill '+cls+'">'+rel(n)+'</span>'}
 function radar(series){
@@ -523,9 +525,9 @@ function viewCo(){
  if(hasSample)h+='<div class="note accent"><b>サンプルを表示中です。</b>見終わったら消して、自分の就活を入れましょう。編集した企業は、サンプルから外れます。<div class="row" style="margin-top:8px"><button class="btn sm line" data-act="clear-sample">サンプルを消す</button></div></div>';
  const c=selCo();
  h+='<div class="cands" role="group" aria-label="企業を選ぶ">'+sortedCos().map(x=>'<button class="cand" data-act="sel-co" data-c="'+x.id+'" aria-pressed="'+(c&&x.id===c.id)+'">'+av(x)+'<span class="nm">'+esc(x.name||'名称未設定')+'</span><span class="sg">'+esc(STAGES[stageIdx(x.stage)].sh)+'</span></button>').join('')+'<button class="cand add" data-act="bulk-add">＋追加</button></div>'+(S.companies.length>1?'<p class="small muted" style="margin-top:-10px">長押しして左右に動かすと並べ替えられます</p>':'');
- if(!c)return h+'<div class="empty">まず、エントリーした企業の名前を入れましょう。1行に1社、まとめて追加できます。</div>';
+ if(!c)return h+'<div class="empty">まず、気になる企業の名前を入れましょう。1社ずつ追加できます。</div>';
  const p=ratePct(c);
- h+='<div class="card hero'+(isGood(c.stage)?' offer':'')+'" id="hero"><div class="row nw" style="align-items:flex-start"><button class="avbtn" data-act="color-open" aria-label="表示カラーを変更" title="表示カラーを変更">'+av(c,true)+'<span class="avedit" aria-hidden="true">✎</span></button><div class="grow"><h2><span id="hero-name">'+esc(c.name||'名称未設定')+'</span>'+(c.sample?' <span class="pill sample">サンプル</span>':'')+'</h2></div><div class="badge"><b>'+(p==null?'–':p)+'</b><span>評価</span></div></div><div class="row" id="hero-meta">'+heroMeta(c)+'</div><div class="small muted">選考段階（タップで変更）</div><div class="chips">'+STAGES.map(s=>'<button data-act="set-stage" data-s="'+s.id+'" aria-pressed="'+(c.stage===s.id)+'">'+esc(s.label)+'</button>').join('')+'<button data-act="stage-new" class="add">＋段階を追加</button></div></div>';
+ h+='<div class="card hero'+(isGood(c.stage)?' offer':'')+'" id="hero"><div class="row nw" style="align-items:flex-start"><button class="avbtn" data-act="color-open" aria-label="表示カラーを変更" title="表示カラーを変更">'+av(c,true)+'<span class="avedit" aria-hidden="true">✎</span></button><div class="grow"><h2><span id="hero-name">'+esc(c.name||'名称未設定')+'</span>'+(c.sample?' <span class="pill sample">サンプル</span>':'')+'</h2></div><div class="badge"><b>'+(p==null?'–':p)+'</b><span>評価</span></div></div><div class="row" id="hero-meta">'+heroMeta(c)+'</div><div class="small muted">選考段階（タップで変更）</div><div class="chips">'+STAGES.map(s=>'<button data-act="set-stage" data-s="'+s.id+'" aria-pressed="'+(c.stage===s.id)+'">'+esc(s.label)+'</button>').join('')+'<button data-act="stage-new" class="add">段階を編集・追加</button></div></div>';
  h+='<div class="seg" role="tablist">'+[['info','基本情報'],['rate','条件・評価'],['hist','選考履歴']].map(x=>'<button data-act="sub" data-s="'+x[0]+'" aria-pressed="'+(ui.sub===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
  h+=({hist:subHist,info:subInfo,rate:subRate})[ui.sub](c);
  return h;
@@ -540,6 +542,11 @@ function subHist(c){
 function hsl2hex(h,sa,l){const a=sa*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12,v=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
 function hexCell(cx,cy,R,hex,cur){const pts=[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-30);return (cx+R*Math.cos(a)).toFixed(1)+','+(cy+R*Math.sin(a)).toFixed(1)}).join(' ');
  const on=cur===hex;return '<polygon points="'+pts+'" fill="'+hex+'" stroke="'+(on?'#10222F':'rgba(255,255,255,.9)')+'" stroke-width="'+(on?2.4:.8)+'" data-act="set-color" data-h="'+hex+'" role="button" aria-label="'+hex+'"'+(on?' aria-pressed="true"':'')+' style="cursor:pointer"/>'}
+const INKS=[['#FFFFFF','白'],['#E6ECF1','薄いグレー'],['#9DB3C0','グレー'],['#47606F','濃いグレー'],['#10222F','黒'],['#0B2A5B','紺'],['#0A6FA6','青'],['#34B6F2','水色'],['#11706A','青緑'],['#0F7A52','緑'],['#7FB800','黄緑'],['#FFF3C4','クリーム'],['#FFD400','黄'],['#E0A800','金'],['#E8590C','オレンジ'],['#9A5A00','茶'],['#D6293E','赤'],['#A3304B','えんじ'],['#FF7AA8','ピンク'],['#B9A6FF','ラベンダー'],['#5A3BB5','紫']];
+function inkPicker(c){const cur=(c.ink||'').toUpperCase();
+ return '<div class="row nw" style="align-items:center;justify-content:space-between"><div class="small muted"><b>文字の色</b>（横にスクロールできます）</div><button type="button" class="btn sm line" data-act="set-ink" data-h="">文字色を自動に</button></div>'
+ +'<div class="inks" role="group" aria-label="文字の色" style="flex:none;display:flex;gap:10px;overflow-x:auto;padding:5px 4px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch">'
+ +INKS.map(k=>'<button type="button" data-act="set-ink" data-h="'+k[0]+'" aria-label="'+k[1]+'" title="'+k[1]+'" aria-pressed="'+(cur===k[0])+'" style="flex:none;scroll-snap-align:start;width:40px;height:40px;border-radius:50%;cursor:pointer;background:'+k[0]+';border:'+(cur===k[0]?'3px solid var(--accent)':'1.5px solid var(--line)')+'"></button>').join('')+'</div>'}
 function sheetColor(){const c=co(ui.sel),cur=c.color||'',N=6,R=14,W=Math.sqrt(3)*R,cx=W*(N+.5),cy=R*(1.5*N+1);let g='';
  for(let q=-N;q<=N;q++)for(let r=-N;r<=N;r++){if(Math.abs(-q-r)>N)continue;
   const x=W*(q+r/2),y=1.5*R*r,d=Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r)),t=d/N,ang=((Math.atan2(y,x)*180/Math.PI)+360)%360;
@@ -548,8 +555,8 @@ function sheetColor(){const c=co(ui.sel),cur=c.color||'',N=6,R=14,W=Math.sqrt(3)
  const gy=cy*2+R*1.4,gn=11;
  for(let i=0;i<gn;i++){const v=Math.round(255*(1-i/(gn-1))).toString(16).padStart(2,'0');g+=hexCell(W*1.5+i*W*1.0+ (13*W-gn*W)/2-W*1.5+W/2,gy,R,'#'+v+v+v,cur)}
  const H=gy+R+4;
- const prev='<div class="row nw" style="align-items:center;gap:12px">'+av(c,true)+'<div class="grow"><div class="t" style="font-weight:700;overflow-wrap:anywhere">'+esc(c.name||'名称未設定')+'</div><div class="small muted">'+(cur?esc(cur.toUpperCase()):'自動の色')+'</div></div><button class="btn sm line" data-act="set-color" data-h="">自動に戻す</button></div>';
- return sheetShell('アイコンの色',prev+'<div class="small muted">タップで色を選ぶと、すぐ反映されます。</div><svg class="hexpal" viewBox="0 0 '+(13*W).toFixed(1)+' '+H.toFixed(1)+'" role="group" aria-label="色のパレット">'+g+'</svg><button class="btn" data-act="back">完了</button>','閉じる')}
+ const prev='<div class="row nw" style="align-items:center;gap:12px">'+av(c,true)+'<div class="grow"><div class="t" style="font-weight:700;overflow-wrap:anywhere">'+esc(c.name||'名称未設定')+'</div><div class="small muted">'+(cur?esc(cur.toUpperCase()):'自動の色')+'</div></div><button class="btn sm line" data-act="set-color" data-h="">背景を自動に</button></div>';
+ return sheetShell('アイコンの色',prev+inkPicker(c)+'<div class="small muted"><b>背景の色</b>（タップで選ぶと、すぐ反映されます）</div><svg class="hexpal" viewBox="0 0 '+(13*W).toFixed(1)+' '+H.toFixed(1)+'" role="group" aria-label="色のパレット">'+g+'</svg><button class="btn" data-act="back">完了</button>','閉じる')}
 function subInfo(c){
 let h='<div class="card tint"><h3>企業情報</h3><label class="f">企業名<input id="f-name" type="text" value="'+esc(c.name)+'"></label><label class="f">勤務地<input id="f-location" type="text" value="'+esc(c.location)+'"></label><label class="f">メモ<textarea id="f-note">'+esc(c.note)+'</textarea></label></div>';
  h+='<div class="card tint"><h3>リンク集</h3><p class="small muted">採用ページ、マイページ、面接URL、企業研究のDriveなど。</p>'+(c.links.length?'<div data-dl="links">'+c.links.map(l=>{const k=linkInfo(l.url);return '<div class="item" data-row="'+l.id+'"><button class="grip" data-id="'+l.id+'" aria-label="ドラッグして並べ替え" title="ドラッグして並べ替え"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="currentColor"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></g></svg></button><div class="body"><div class="t">'+esc(l.title||'リンク')+'</div><div class="small muted">'+esc(k?k.label:'')+'</div></div>'+linkBtn(l.url)+'<button class="btn sm line" data-act="del-link" data-l="'+l.id+'" aria-label="削除">削除</button></div>'}).join('')+'</div>':'')+'<button class="btn sm soft" data-act="add-link">＋リンクを追加</button></div>';
@@ -639,11 +646,11 @@ function fld(id,label,v,type,ph){return '<label class="f">'+label+'<input id="'+
 function area(id,label,v,ph,h){return '<label class="f">'+label+'<textarea id="'+id+'"'+(h?' style="min-height:'+h+'px"':'')+(ph?' placeholder="'+esc(ph)+'"':'')+'>'+esc(v)+'</textarea></label>'}
 function sel(id,label,opts,cur){return '<label class="f">'+label+'<select id="'+id+'">'+opts.map(o=>'<option value="'+esc(o[0])+'"'+(String(o[0])===String(cur)?' selected':'')+'>'+esc(o[1])+'</option>').join('')+'</select></label>'}
 function sheetShell(title,body,back){return '<div class="scrim" data-act="back"></div><section class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><div class="sheet-h"><button data-act="back">'+(back||'閉じる')+'</button><h2>'+esc(title)+'</h2><span></span></div><div class="sheet-b">'+body+'</div></section>'}
-function sheetBulk(){return sheetShell('企業を追加',area('b-names','企業名（1行に1社）','','例：\nA商事\nB製造\nCシステム',140)+sel('b-stage','いまの段階',STAGES.filter(x=>x.id!=='end').map(x=>[x.id,x.label]),'entry')+'<p class="small muted">企業名だけで追加できます。セルフブランディングや提出物は、あとから企業ごとに入れます。</p><button class="btn" data-act="save-bulk">追加する</button>','キャンセル')}
+function sheetBulk(){return sheetShell('企業を追加',fld('b-name','企業名','','text','例：A商事')+sel('b-stage','いまの段階',STAGES.filter(x=>x.id!=='end').map(x=>[x.id,x.label]),'consider')+'<p class="small muted">企業名だけで追加できます。セルフブランディングや提出物は、あとから企業ごとに入れます。</p><button class="btn" data-act="save-bulk">追加する</button>','キャンセル')}
 function sheetItem(t){const c=t.c?co(t.c):null;const i=t.i&&c?itemOf(c,t.i):null;
  const dc=c||co(ui.sel),v=i||{title:'',stage:dc?dc.stage:'entry',date:'',time:'',done:false,url:'',memo:''};
  const copick=c?'<div class="small muted">企業：'+esc(c.name)+'</div>':sel('i-co','企業',sortedCos().map(x=>[x.id,x.name||'名称未設定']),ui.sel||'');
- return sheetShell(i?'履歴を編集':'履歴を追加',copick+fld('i-title','内容',v.title,'text','例：ES提出、一次面接、内定の返答期限')+sel('i-stage','選考段階',STAGES.map(s=>[s.id,s.label]),v.stage)+fld('i-date','日付',v.date,'date')+'<div class="row nw" style="align-items:flex-end"><label class="f grow">時刻（任意）<input id="i-time" type="time" value="'+esc(v.time)+'"></label><button type="button" class="btn sm line" style="min-height:46px" data-act="clear-time">時刻なし</button></div>'+fld('i-url','リンク（任意）',v.url||'','text','https://drive.google.com/…')+'<p class="small muted">Googleドライブ・OneDrive・Dropboxなどの共有リンクは、タップで開けます。PCのパス（C:\\…）はブラウザの制限で開けないため、メモとして残し、コピーできます。</p>'+area('i-memo','メモ',v.memo||'','面接で話した内容や、書いた文章をそのまま残す',160)+'<label class="ck"><input type="checkbox" id="i-done"'+(v.done?' checked':'')+'><span>完了</span></label><button class="btn" data-act="save-item">保存</button>'+(i?'<button class="btn danger" data-act="del-item">削除</button>':''),'戻る')}
+ return sheetShell(i?'履歴を編集':'履歴を追加',copick+sel('i-stage','選考段階',STAGES.map(s=>[s.id,s.label]),v.stage)+fld('i-title','内容',v.title,'text','例：ES提出、一次面接、内定の返答期限')+fld('i-date','日付',v.date,'date')+'<div class="row nw" style="align-items:flex-end"><label class="f grow">時刻（任意）<input id="i-time" type="time" value="'+esc(v.time)+'"></label><button type="button" class="btn sm line" style="min-height:46px" data-act="clear-time">時刻なし</button></div>'+fld('i-url','リンク（任意）',v.url||'','text','https://drive.google.com/…')+'<p class="small muted">Googleドライブ・OneDrive・Dropboxなどの共有リンクは、タップで開けます。PCのパス（C:\\…）はブラウザの制限で開けないため、メモとして残し、コピーできます。</p>'+area('i-memo','メモ',v.memo||'','面接で話した内容や、書いた文章をそのまま残す',160)+'<label class="ck"><input type="checkbox" id="i-done"'+(v.done?' checked':'')+'><span>完了</span></label><button class="btn" data-act="save-item">保存</button>'+(i?'<button class="btn danger" data-act="del-item">削除</button>':''),'戻る')}
 function sheetPick(){
  let b='<div class="row"><button class="btn sm soft" data-act="pick-top">評価の高い3社</button><button class="btn sm line" data-act="pick-clear">すべて外す</button></div><div class="small muted" id="pk-count">選択中 '+ui.radar.length+'/'+MAXSEL+'社</div>';
  STAGES.forEach(st=>{const l=S.companies.filter(c=>c.stage===st.id);if(!l.length)return;
@@ -651,9 +658,10 @@ function sheetPick(){
  return sheetShell('企業を選ぶ',b,'完了');
 }
 function sheetStage(){
+ const ren='<div class="small muted"><b>段階の名前を変える</b></div><p class="small muted">名前を書き換えて「名前を保存」を押します。同じ名前は付けられません（最大12文字）。元からある段階は、空にすると元の名前に戻ります。</p>'+STAGES.map(s=>'<label class="f">'+(s.custom?'自分で作った段階':'')+'<input id="rn-'+s.id+'" type="text" maxlength="12" value="'+esc(s.label)+'" aria-label="'+esc(s.label)+'の名前"></label>').join('')+'<button class="btn" data-act="save-names">名前を保存</button><hr style="border:0;border-top:1px solid var(--line);width:100%">';
  const mine=S.custom.length?'<div class="small muted"><b>自分で作った段階</b></div>'+S.custom.map(c=>'<div class="item"><div class="body"><div class="t">'+esc(c.label)+'</div></div><button class="btn sm line" data-act="stage-del" data-s="'+c.id+'">削除</button></div>').join(''):'';
  const opts=STAGES.filter(x=>x.id!=='end').map(x=>[x.id,x.label+'のあと']);
- return sheetShell('選考段階を追加',fld('s-name','段階の名前','','text','例：リクルーター面談、座談会、内々定')+sel('s-after','並べる位置',opts,'es')+'<p class="small muted">追加すると、上の段階ボタンと、履歴・比較の段階の選択肢に並びます（最大'+MAXCUSTOM+'個）。</p><button class="btn" data-act="save-stage">追加する</button>'+mine,'閉じる');
+ return sheetShell('選考段階の編集',ren+'<div class="small muted"><b>段階を追加する</b></div>'+fld('s-name','段階の名前','','text','例：リクルーター面談、座談会、内々定')+sel('s-after','並べる位置',opts,'es')+'<p class="small muted">追加すると、上の段階ボタンと、履歴・比較の段階の選択肢に並びます（最大'+MAXCUSTOM+'個）。</p><button class="btn" data-act="save-stage">追加する</button>'+mine,'閉じる');
 }
 function sheetLink(){return sheetShell('リンクを追加',fld('k-title','名前',"",'text','例：採用ページ、マイページ、面接URL')+fld('k-url','URLまたはパス','','text','https://')+'<p class="small muted">Drive・OneDriveなどの共有リンクはタップで開けます。PCのパスはメモとして残り、コピーできます。</p><button class="btn" data-act="save-link">追加する</button>','キャンセル')}
 
@@ -755,10 +763,11 @@ document.addEventListener('click',async ev=>{
   case 'pick-top':ui.radar=S.companies.slice().sort((a,b)=>(ratePct(b)??-1)-(ratePct(a)??-1)).filter(c=>ratePct(c)!=null).slice(0,3).map(c=>c.id);render();break;
   case 'back':ui.stack.pop();render();break;
   case 'bulk-add':ui.stack=[{t:'bulk'}];renderLayer();break;
-  case 'save-bulk':{const names=raw('b-names').split('\n').map(s=>s.trim()).filter(Boolean).slice(0,50);if(!names.length){toast('企業名を入力してください');break}
-   const st=val('b-stage');const added=names.map(n=>sCompany({name:n,stage:st}));S.companies=added.concat(S.companies);ui.sel=added[0].id;ui.sub='info';commit();ui.stack=[];ui.tab='co';render();toast(names.length+'社を追加しました');break}
+  case 'save-bulk':{const name=val('b-name').trim().slice(0,100);if(!name){toast('企業名を入力してください');break}
+   const st=val('b-stage');const added=sCompany({name,stage:st});S.companies=[added].concat(S.companies);ui.sel=added.id;ui.sub='info';commit();ui.stack=[];ui.tab='co';render();toast('「'+name+'」を追加しました');break}
   case 'set-stage':{const c=co(ui.sel);if(c.stage!==d.s){const prev=c.stage;c.stage=d.s;c.sample=false;commit();render();toast('段階を「'+stageLabel(d.s)+'」にしました',()=>{c.stage=prev;commit();render()})}break}
   case 'color-open':if(!co(ui.sel))break;ui.stack=[{t:'color'}];renderLayer();break;
+  case 'set-ink':{const c=co(ui.sel);if(!c)break;const bx=document.querySelector('.inks'),sl=bx?bx.scrollLeft:0;c.ink=d.h||'';c.sample=false;commit();render();const nx=document.querySelector('.inks');if(nx)nx.scrollLeft=sl;break}
   case 'set-color':{const c=co(ui.sel);if(!c)break;c.color=d.h||'';c.sample=false;commit();render();break}
   case 'rate':{const c=co(d.c),n=+d.n;if(c.rate[d.k]===n)delete c.rate[d.k];else c.rate[d.k]=n;c.sample=false;commit();render();break}
   case 'del-co':askConfirm('この企業と、予定・提出物・発言の記録をすべて削除します。元に戻せません。','削除する',()=>{S.companies=S.companies.filter(c=>c.id!==ui.sel);ui.sel=null;commit();render();toast('削除しました')});break;
@@ -777,6 +786,12 @@ document.addEventListener('click',async ev=>{
    if(S.custom.length>=MAXCUSTOM){toast('自分で作れる段階は最大'+MAXCUSTOM+'個です');break}
    if(STAGES.some(x=>x.label===name)){toast('同じ名前の段階があります');break}
    S.custom.push({id:'c_'+uid().replace(/[^a-z0-9]/g,''),label:name,after:val('s-after')});rebuildStages();commit();ui.stack.pop();render();toast('段階「'+name+'」を追加しました');break}
+  case 'save-names':{const nn={},cu=S.custom.map(c=>Object.assign({},c));
+   for(const b of BASE_STAGES){const v=(val('rn-'+b.id)||'').trim().slice(0,12);if(v&&v!==b.label)nn[b.id]=v}
+   for(const c of cu){const v=(val('rn-'+c.id)||'').trim().slice(0,12);if(v)c.label=v}
+   const all=buildStages(cu,nn).map(x=>x.label),dup=all.find((x,k)=>all.indexOf(x)!==k);
+   if(dup){toast('「'+dup+'」が重なっています。別の名前にしてください');break}
+   S.names=nn;S.custom=cu;rebuildStages();commit();ui.stack.pop();render();toast('段階の名前を保存しました');break}
   case 'stage-del':{const id=d.s,st=S.custom.find(x=>x.id===id);if(!st)break;
    askConfirm('段階「'+st.label+'」を削除します。この段階の企業と履歴は「エントリー」に移ります。','削除する',()=>{S.companies.forEach(c=>{if(c.stage===id)c.stage='entry';c.items.forEach(i=>{if(i.stage===id)i.stage='entry'})});S.custom=S.custom.filter(x=>x.id!==id);rebuildStages();commit();render();toast('削除しました')});break}
   case 'add-link':ui.stack=[{t:'link'}];renderLayer();break;

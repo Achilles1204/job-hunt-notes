@@ -19,9 +19,10 @@
 - ビルド工程なし。`main` の中身がそのまま GitHub Pages で公開される（Merge 後、1〜2 分で反映）。
 - `index.html`：アプリ本体（HTML・CSS・JavaScript が1ファイルに入っている）。
 - `config.js`：Google クライアントIDの設定のみ。
-- `sw.js`：オフライン用の Service Worker。キャッシュ名は `jhn-v1`。
+- `sw.js`：オフライン用の Service Worker。キャッシュ名は `jhn-v2`（アプリを更新するたびに数字を上げる）。
 - `manifest.webmanifest`、`icon-*.png`、`apple-touch-icon.png`：ホーム画面に追加するための設定と画像。
 - `privacy.html`：プライバシーポリシー。
+- 保存データには、企業ごとの `color`（アイコン背景色）・`ink`（アイコン文字色）、全体の `customStages`（自作の段階）・`stageNames`（元からある段階の名前の変更）が含まれる。古いデータにこれらが無くても読めるようにしてある。
 - データは各端末の `localStorage` に保存される。Google ドライブ連携は任意で、権限は `drive.file`（このアプリが作ったファイルのみ）に限定されている。**権限の範囲を広げない。**
 
 ## 変更時の注意
