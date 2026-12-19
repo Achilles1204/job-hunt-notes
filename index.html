@@ -542,9 +542,11 @@ function subHist(c){
 function hsl2hex(h,sa,l){const a=sa*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12,v=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(v*255).toString(16).padStart(2,'0')};return '#'+f(0)+f(8)+f(4)}
 function hexCell(cx,cy,R,hex,cur){const pts=[0,1,2,3,4,5].map(i=>{const a=Math.PI/180*(60*i-30);return (cx+R*Math.cos(a)).toFixed(1)+','+(cy+R*Math.sin(a)).toFixed(1)}).join(' ');
  const on=cur===hex;return '<polygon points="'+pts+'" fill="'+hex+'" stroke="'+(on?'#10222F':'rgba(255,255,255,.9)')+'" stroke-width="'+(on?2.4:.8)+'" data-act="set-color" data-h="'+hex+'" role="button" aria-label="'+hex+'"'+(on?' aria-pressed="true"':'')+' style="cursor:pointer"/>'}
-const INKS=[['#FFFFFF','白'],['#10222F','黒'],['#0A6FA6','青'],['#0F7A52','緑'],['#5A3BB5','紫'],['#9A5A00','茶'],['#A3304B','赤'],['#7A6100','黄土']];
+const INKS=[['#FFFFFF','白'],['#E6ECF1','薄いグレー'],['#9DB3C0','グレー'],['#47606F','濃いグレー'],['#10222F','黒'],['#0B2A5B','紺'],['#0A6FA6','青'],['#34B6F2','水色'],['#11706A','青緑'],['#0F7A52','緑'],['#7FB800','黄緑'],['#FFF3C4','クリーム'],['#FFD400','黄'],['#E0A800','金'],['#E8590C','オレンジ'],['#9A5A00','茶'],['#D6293E','赤'],['#A3304B','えんじ'],['#FF7AA8','ピンク'],['#B9A6FF','ラベンダー'],['#5A3BB5','紫']];
 function inkPicker(c){const cur=(c.ink||'').toUpperCase();
- return '<div class="small muted"><b>文字の色</b></div><div class="row" role="group" aria-label="文字の色">'+INKS.map(k=>'<button type="button" data-act="set-ink" data-h="'+k[0]+'" aria-label="'+k[1]+'" aria-pressed="'+(cur===k[0])+'" style="width:38px;height:38px;border-radius:50%;cursor:pointer;background:'+k[0]+';border:'+(cur===k[0]?'3px solid var(--accent)':'1.5px solid var(--line)')+'"></button>').join('')+'<button type="button" class="btn sm line" data-act="set-ink" data-h="">自動に戻す</button></div>'}
+ return '<div class="row nw" style="align-items:center;justify-content:space-between"><div class="small muted"><b>文字の色</b>（横にスクロールできます）</div><button type="button" class="btn sm line" data-act="set-ink" data-h="">文字色を自動に</button></div>'
+ +'<div class="inks" role="group" aria-label="文字の色" style="flex:none;display:flex;gap:10px;overflow-x:auto;padding:5px 4px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch">'
+ +INKS.map(k=>'<button type="button" data-act="set-ink" data-h="'+k[0]+'" aria-label="'+k[1]+'" title="'+k[1]+'" aria-pressed="'+(cur===k[0])+'" style="flex:none;scroll-snap-align:start;width:40px;height:40px;border-radius:50%;cursor:pointer;background:'+k[0]+';border:'+(cur===k[0]?'3px solid var(--accent)':'1.5px solid var(--line)')+'"></button>').join('')+'</div>'}
 function sheetColor(){const c=co(ui.sel),cur=c.color||'',N=6,R=14,W=Math.sqrt(3)*R,cx=W*(N+.5),cy=R*(1.5*N+1);let g='';
  for(let q=-N;q<=N;q++)for(let r=-N;r<=N;r++){if(Math.abs(-q-r)>N)continue;
   const x=W*(q+r/2),y=1.5*R*r,d=Math.max(Math.abs(q),Math.abs(r),Math.abs(q+r)),t=d/N,ang=((Math.atan2(y,x)*180/Math.PI)+360)%360;
@@ -553,7 +555,7 @@ function sheetColor(){const c=co(ui.sel),cur=c.color||'',N=6,R=14,W=Math.sqrt(3)
  const gy=cy*2+R*1.4,gn=11;
  for(let i=0;i<gn;i++){const v=Math.round(255*(1-i/(gn-1))).toString(16).padStart(2,'0');g+=hexCell(W*1.5+i*W*1.0+ (13*W-gn*W)/2-W*1.5+W/2,gy,R,'#'+v+v+v,cur)}
  const H=gy+R+4;
- const prev='<div class="row nw" style="align-items:center;gap:12px">'+av(c,true)+'<div class="grow"><div class="t" style="font-weight:700;overflow-wrap:anywhere">'+esc(c.name||'名称未設定')+'</div><div class="small muted">'+(cur?esc(cur.toUpperCase()):'自動の色')+'</div></div><button class="btn sm line" data-act="set-color" data-h="">自動に戻す</button></div>';
+ const prev='<div class="row nw" style="align-items:center;gap:12px">'+av(c,true)+'<div class="grow"><div class="t" style="font-weight:700;overflow-wrap:anywhere">'+esc(c.name||'名称未設定')+'</div><div class="small muted">'+(cur?esc(cur.toUpperCase()):'自動の色')+'</div></div><button class="btn sm line" data-act="set-color" data-h="">背景を自動に</button></div>';
  return sheetShell('アイコンの色',prev+inkPicker(c)+'<div class="small muted"><b>背景の色</b>（タップで選ぶと、すぐ反映されます）</div><svg class="hexpal" viewBox="0 0 '+(13*W).toFixed(1)+' '+H.toFixed(1)+'" role="group" aria-label="色のパレット">'+g+'</svg><button class="btn" data-act="back">完了</button>','閉じる')}
 function subInfo(c){
 let h='<div class="card tint"><h3>企業情報</h3><label class="f">企業名<input id="f-name" type="text" value="'+esc(c.name)+'"></label><label class="f">勤務地<input id="f-location" type="text" value="'+esc(c.location)+'"></label><label class="f">メモ<textarea id="f-note">'+esc(c.note)+'</textarea></label></div>';
@@ -765,7 +767,7 @@ document.addEventListener('click',async ev=>{
    const st=val('b-stage');const added=sCompany({name,stage:st});S.companies=[added].concat(S.companies);ui.sel=added.id;ui.sub='info';commit();ui.stack=[];ui.tab='co';render();toast('「'+name+'」を追加しました');break}
   case 'set-stage':{const c=co(ui.sel);if(c.stage!==d.s){const prev=c.stage;c.stage=d.s;c.sample=false;commit();render();toast('段階を「'+stageLabel(d.s)+'」にしました',()=>{c.stage=prev;commit();render()})}break}
   case 'color-open':if(!co(ui.sel))break;ui.stack=[{t:'color'}];renderLayer();break;
-  case 'set-ink':{const c=co(ui.sel);if(!c)break;c.ink=d.h||'';c.sample=false;commit();render();break}
+  case 'set-ink':{const c=co(ui.sel);if(!c)break;const bx=document.querySelector('.inks'),sl=bx?bx.scrollLeft:0;c.ink=d.h||'';c.sample=false;commit();render();const nx=document.querySelector('.inks');if(nx)nx.scrollLeft=sl;break}
   case 'set-color':{const c=co(ui.sel);if(!c)break;c.color=d.h||'';c.sample=false;commit();render();break}
   case 'rate':{const c=co(d.c),n=+d.n;if(c.rate[d.k]===n)delete c.rate[d.k];else c.rate[d.k]=n;c.sample=false;commit();render();break}
   case 'del-co':askConfirm('この企業と、予定・提出物・発言の記録をすべて削除します。元に戻せません。','削除する',()=>{S.companies=S.companies.filter(c=>c.id!==ui.sel);ui.sel=null;commit();render();toast('削除しました')});break;
