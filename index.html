@@ -239,7 +239,11 @@ const KEY='shukatsu-board-v3',KEY2='jiku-note-v1',KEY1='shukatsu-step-v1';
 let S={fresh:false,companies:[],custom:[],names:{},meta:{lastSavedAt:0,lastBackupAt:0,autoCloud:false}};
 let storageOk=true;
 
-function parseSalary(v){if(v===''||v==null)return '';let n=typeof v==='number'?v:parseFloat((String(v).match(/\d+(?:\.\d+)?/)||[''])[0]);if(!isFinite(n)||n<=0)return '';if(n>=1000)n=n/10000;return Math.round(n*10)/10}
+function parseSalary(v){if(v===''||v==null)return '';let n=typeof v==='number'?v:parseFloat((String(v).normalize('NFKC').replace(/[,，\s]/g,'').match(/\d+(?:\.\d+)?/)||[''])[0]);if(!isFinite(n)||n<=0)return '';if(n>=100000)n=n/10000;return Math.round(n*10)/10}
+const fmtSal=n=>(n===''||n==null)?'':Number(n).toLocaleString('en-US',{maximumFractionDigits:1});
+function fmtSalaryEl(el){const raw=el.value.normalize('NFKC'),pos=el.selectionStart==null?raw.length:el.selectionStart,before=raw.slice(0,pos).replace(/[^0-9.]/g,'').length;
+ const s=raw.replace(/[^0-9.]/g,''),i=s.indexOf('.');let ip=i<0?s:s.slice(0,i);const fp=i<0?'':s.slice(i+1).replace(/\./g,'').slice(0,1);ip=ip.replace(/^0+(?=\d)/,'').slice(0,9);
+ const f=ip.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(i<0?'':'.'+fp);el.value=f;let c=0,k=0;for(;k<f.length&&c<before;k++){if(/[0-9.]/.test(f[k]))c++}try{el.setSelectionRange(k,k)}catch(e){}}
 function sItem(i){i=i||{};return{id:String(i.id||uid()),title:String(i.title||'').slice(0,100),type:TYPES[i.type]?i.type:'submit',date:isDate(i.date)?i.date:'',time:isTime(i.time)?i.time:'',done:!!i.done,url:String(i.url||'').trim().slice(0,500),memo:String(i.memo||'').slice(0,5000),stage:stageIds.has(i.stage)?i.stage:'entry'}}
 function sLink(k){k=k||{};return{id:String(k.id||uid()),title:String(k.title||'').slice(0,60),url:String(k.url||'').trim().slice(0,500)}}
 function migLinks(c){const l=(Array.isArray(c.links)?c.links:[]).slice(0,50).map(sLink),u=String(c.url||'').trim().slice(0,500);if(u&&!l.some(x=>x.url===u))l.unshift(sLink({title:'採用ページ',url:u}));return l}
@@ -271,10 +275,10 @@ function normalize(raw){
 const exportData=()=>({app:'job-hunt-notes',v:4,exportedAt:Date.now(),customStages:S.custom,stageNames:S.names,companies:S.companies});
 
 function sampleData(){
- const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),sal=()=>R(44,72)/2,rt=()=>({loc:R(1,5),job:R(1,5),people:R(1,5),grow:R(1,5)});
+ const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),sal=()=>R(40,75)*10,rt=()=>({loc:R(1,5),job:R(1,5),people:R(1,5),grow:R(1,5)});
  const D='https://drive.google.com/file/d/sample/view',O='https://onedrive.live.com/sample';
  const it=(title,type,date,stage,o)=>Object.assign({title,type,date,stage,url:D,memo:title+'についてのメモ（サンプル）'},o||{});
- S.meta.sampleV=3;
+ S.meta.sampleV=4;
  const base=[
   ['サンプル商事','offer','東京','若いうちから裁量を持って事業を動かしたい人','総合職の初年度は営業配属。内定後の面談で配属希望を確認できる。',
    [it('ES','submit',addDays(-30),'es',{done:true,memo:'学チカはサークルの継続率改善。数字は62%→81%で統一した。'}),it('面接','meet',addDays(-8),'int',{done:true,time:'13:00',url:O,memo:'一次面接。志望動機とガクチカを聞かれた。継続率は62%から81%と答えた。'}),it('内定の返答期限','reply',addDays(5),'offer',{memo:'返答期限の延長を相談するか検討。'}),it('内定承諾書','submit','','offer',{memo:'返答を決めてから提出。'})]],
@@ -302,7 +306,7 @@ function loadLocal0(){
  try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t')}catch(e){storageOk=false}
  const rd=k=>{try{return localStorage.getItem(k)}catch(e){storageOk=false;return null}};
  let raw=rd(KEY);
- if(raw){try{const o=JSON.parse(raw),n=normalize(o);S.custom=n.customStages;S.names=n.stageNames||{};rebuildStages();S.companies=n.companies;S.meta=Object.assign(S.meta,o.meta||{});if(S.companies.length&&S.companies.every(c=>c.sample)&&S.meta.sampleV!==3){sampleData();S.fresh=true}return}catch(e){try{localStorage.setItem(KEY+'-rescue',raw)}catch(_){}}}
+ if(raw){try{const o=JSON.parse(raw),n=normalize(o);S.custom=n.customStages;S.names=n.stageNames||{};rebuildStages();S.companies=n.companies;S.meta=Object.assign(S.meta,o.meta||{});if(S.companies.length&&S.companies.every(c=>c.sample)&&S.meta.sampleV!==4){sampleData();S.fresh=true}return}catch(e){try{localStorage.setItem(KEY+'-rescue',raw)}catch(_){}}}
  for(const k of [KEY2,KEY1]){raw=rd(k);if(!raw)continue;
   try{const o=JSON.parse(raw),n=normalize(o);if(n.companies.some(c=>!c.sample)){S.companies=n.companies;S.meta=Object.assign(S.meta,o.meta||{});return}}catch(e){}}
  sampleData();S.fresh=true;
@@ -401,7 +405,7 @@ async function sheetWrite(tab,payload,savedAt,count){
 async function sheetRead(tab){const r=await gj(SHEETS+'/'+drive.sheetId+'/values/'+enc(tab+'!A1:D2000')+'?valueRenderOption=UNFORMATTED_VALUE');const v=r.values||[];
  if(!v.length||v[0][0]!=='JHN1')return null;const n=Number(v[0][3])||0;return{payload:v.slice(1,1+n).map(x=>String(x[0]==null?'':x[0])).join(''),savedAt:Number(v[0][1])||0,count:Number(v[0][2])||0}}
 async function sheetSummary(){
- const rows=[['※この表はアプリが自動で更新します。アプリのデータは「データ」シートに保存されています。ここを編集しても、アプリには反映されません。'],['企業名','段階','給与（万円）','勤務地','評価（100点満点）','次の予定','日付','採用ページ']];
+ const rows=[['※この表はアプリが自動で更新します。アプリのデータは「データ」シートに保存されています。ここを編集しても、アプリには反映されません。'],['企業名','段階','年収（万円）','勤務地','評価（100点満点）','次の予定','日付','採用ページ']];
  S.companies.forEach(c=>{const nx=c.items.filter(i=>!i.done&&i.date).sort((a,b)=>a.date.localeCompare(b.date))[0],p=ratePct(c),rl=(c.links||[]).find(l=>l.title==='採用ページ');
   rows.push([c.name||'',stageLabel(c.stage),c.salary==null?'':c.salary,c.location||'',p==null?'':p,nx?nx.title:'',nx?nx.date:'',rl?rl.url:''])});
  await gj(SHEETS+'/'+drive.sheetId+'/values/'+enc('企業一覧!A1:H500')+':clear',{method:'POST',body:{}});
@@ -457,7 +461,7 @@ const av=(c,lg)=>{const hx=!!(c.color&&c.color[0]==='#'),st=[];if(hx){st.push('b
 function stagePill(id){const cls=isGood(id)?'good':id==='end'?'gray':'';return '<span class="pill '+cls+'">'+esc(stageLabel(id))+'</span>'}
 function relPill(n){const cls=n<0?'bad':n<=1?'warn':'';return '<span class="pill '+cls+'">'+rel(n)+'</span>'}
 function radar(series){
- const ax=['給与','勤務地・暮らし','仕事内容','人・社風','成長環境'],cx=150,cy=138,R=88,N=5;
+ const ax=['年収','勤務地・暮らし','仕事内容','人・社風','成長環境'],cx=150,cy=138,R=88,N=5;
  const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/N;return [cx+r*Math.cos(a),cy+r*Math.sin(a)]};
  let g='';for(let l=1;l<=5;l++)g+='<polygon points="'+ax.map((_,i)=>pt(i,R*l/5).map(v=>v.toFixed(1)).join(',')).join(' ')+'" fill="'+(l===5?'#F6FBFE':'none')+'" stroke="#CFE6F2" stroke-width="1"/>';
  ax.forEach((t,i)=>{const p=pt(i,R);g+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="#CFE6F2"/>';const q=pt(i,R+16);g+='<text x="'+q[0].toFixed(1)+'" y="'+(q[1]+4).toFixed(1)+'" text-anchor="'+(q[0]>cx+6?'start':q[0]<cx-6?'end':'middle')+'">'+esc(t)+'</text>'});
@@ -517,7 +521,7 @@ function stageBlock(c,st){
  const its=c.items.filter(i=>i.stage===st);
  return its.length?'<div class="card tint" data-dl="items" data-st="'+st+'">'+its.map(i=>itemRow(c,i,false,true)).join('')+'</div>':'';
 }
-function heroMeta(c){return (c.salary!==''?'<span class="pill gray">給与 '+esc(c.salary)+'万円</span>':'')+(c.location?'<span class="pill gray">'+esc(c.location)+'</span>':'')}
+function heroMeta(c){return (c.salary!==''?'<span class="pill gray">年収 '+esc(fmtSal(c.salary))+'万円</span>':'')+(c.location?'<span class="pill gray">'+esc(c.location)+'</span>':'')}
 function heroBrand(c){return c.brand?'<div id="hero-brand" class="bl">'+esc(cut(c.brand,80))+'</div>':'<div id="hero-brand" class="bl none">セルフブランディングを「基本情報」に書く</div>'}
 function viewCo(){
  const hasSample=S.companies.some(c=>c.sample);
@@ -568,8 +572,8 @@ function subRate(c){
  const ms=maxSal(),others=S.companies.filter(x=>x.id!==c.id&&x.stage!=='consider'&&x.stage!=='end'&&ratePct(x)!=null);
  const series=[{name:c.name,color:SERIES[0],vals:valsOf(c,ms)}];
  if(others.length){const avg=[0,1,2,3,4].map(i=>{const v=others.map(o=>valsOf(o,ms)[i]).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0});series.push({name:'ほかの選考中企業の平均',color:'#7C97A8',vals:avg,dash:true})}
- let h='<div class="card tint"><h3>条件</h3><label class="rrow"><span>給与（万円）</span><input id="f-salary" type="number" inputmode="decimal" min="0" step="0.1" value="'+esc(c.salary)+'" placeholder="例：28"></label>'+rateRows(c)+'<p class="small muted">1〜5をタップするだけで構いません。もう一度タップすると解除します。</p></div>';
- h+='<div class="card"><h3>この企業のバランス</h3>'+radar(series)+'<div class="row small"><span><span class="dot" style="background:'+SERIES[0]+'"></span>'+esc(c.name)+'</span>'+(series[1]?'<span class="muted"><svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true" style="vertical-align:middle;margin-right:6px"><line x1="1" y1="4" x2="21" y2="4" stroke="#7C97A8" stroke-width="2" stroke-dasharray="5 4"/></svg>ほかの選考中企業の平均（点線）</span>':'')+'</div><p class="small muted">給与は、登録企業の最高額を5として換算しています。</p></div>';
+ let h='<div class="card tint"><h3>条件</h3><label class="rrow"><span>年収（万円）</span><input id="f-salary" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="'+esc(fmtSal(c.salary))+'" placeholder="例：450"></label>'+rateRows(c)+'<p class="small muted">1〜5をタップするだけで構いません。もう一度タップすると解除します。</p></div>';
+ h+='<div class="card"><h3>この企業のバランス</h3>'+radar(series)+'<div class="row small"><span><span class="dot" style="background:'+SERIES[0]+'"></span>'+esc(c.name)+'</span>'+(series[1]?'<span class="muted"><svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true" style="vertical-align:middle;margin-right:6px"><line x1="1" y1="4" x2="21" y2="4" stroke="#7C97A8" stroke-width="2" stroke-dasharray="5 4"/></svg>ほかの選考中企業の平均（点線）</span>':'')+'</div><p class="small muted">年収は、登録企業の最高額を5として換算しています。</p></div>';
  return h;
 }
 
@@ -605,20 +609,20 @@ function viewSched(){
 }
 
 /* ===== 画面：比較 ===== */
-const SORTS=[['total','総合'],['salary','給与'],['loc','勤務地・暮らし'],['job','仕事内容'],['people','人・社風'],['grow','成長環境'],['stage','選考段階']];
+const SORTS=[['total','総合'],['salary','年収'],['loc','勤務地・暮らし'],['job','仕事内容'],['people','人・社風'],['grow','成長環境'],['stage','選考段階']];
 function sortVal(c,k){return k==='total'?(ratePct(c)??-1):k==='salary'?(c.salary===''?-1:+c.salary):k==='stage'?stageIdx(c.stage):(c.rate[k]||0)}
 function viewCompare(){
  if(!S.companies.length)return '<div class="empty">企業を追加すると、ここで比べられます。</div>';
  const pool=S.companies.slice().sort((a,b)=>(ratePct(b)??-1)-(ratePct(a)??-1)),ids=pool.map(c=>c.id);
  if(ui.radar===null)ui.radar=pool.filter(c=>ratePct(c)!=null).slice(0,3).map(c=>c.id);else ui.radar=ui.radar.filter(x=>ids.includes(x));
  const sel=ui.radar,ms=maxSal();
- let h='<div class="card"><h3>比べる企業を選ぶ</h3><p class="small muted">選んだ企業が、チャートと下の一覧に表示されます（最大'+MAXSEL+'社）。</p><div class="chips wrap">'+sel.map((id,i)=>{const c=co(id);return '<button data-act="radar-off" data-c="'+id+'" aria-label="'+esc(c.name)+'を外す" style="border-color:'+coHex(c)+';color:var(--fg);font-weight:700"><span class="dot" style="background:'+coHex(c)+'"></span>'+esc(c.name||'名称未設定')+' ×</button>'}).join('')+'<button class="add" data-act="pick-open">＋企業を選ぶ（'+sel.length+'/'+MAXSEL+'）</button></div>'+(sel.length?radar(sel.map((id,i)=>({name:co(id).name,color:coHex(co(id)),vals:valsOf(co(id),ms)}))):'<p class="empty">企業を選ぶと、チャートを表示します。</p>')+'<p class="muted" style="font-size:11px">給与は、登録企業の最高額を5として換算</p></div>';
+ let h='<div class="card"><h3>比べる企業を選ぶ</h3><p class="small muted">選んだ企業が、チャートと下の一覧に表示されます（最大'+MAXSEL+'社）。</p><div class="chips wrap">'+sel.map((id,i)=>{const c=co(id);return '<button data-act="radar-off" data-c="'+id+'" aria-label="'+esc(c.name)+'を外す" style="border-color:'+coHex(c)+';color:var(--fg);font-weight:700"><span class="dot" style="background:'+coHex(c)+'"></span>'+esc(c.name||'名称未設定')+' ×</button>'}).join('')+'<button class="add" data-act="pick-open">＋企業を選ぶ（'+sel.length+'/'+MAXSEL+'）</button></div>'+(sel.length?radar(sel.map((id,i)=>({name:co(id).name,color:coHex(co(id)),vals:valsOf(co(id),ms)}))):'<p class="empty">企業を選ぶと、チャートを表示します。</p>')+'<p class="muted" style="font-size:11px">年収は、登録企業の最高額を5として換算</p></div>';
  if(!sel.length)return h;
  h+='<div class="small muted">並び替え</div><div class="chips">'+SORTS.map(x=>'<button data-act="cmpsort" data-k="'+x[0]+'" aria-pressed="'+(ui.sort===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
  const rows=sel.map(id=>co(id)).sort((a,b)=>ui.sort==='stage'?sortVal(a,'stage')-sortVal(b,'stage'):sortVal(b,ui.sort)-sortVal(a,ui.sort));
  const best={salary:Math.max(0,...rows.map(c=>+c.salary||0))};RATES.forEach(r=>{best[r.k]=Math.max(0,...rows.map(c=>c.rate[r.k]||0))});
  h+='<div class="sec">'+rows.map(c=>{const p=ratePct(c),dc=coHex(c),B=(on,v,l)=>'<div class="sc'+(on&&rows.length>1?' best':'')+'"><b>'+v+'</b><span>'+l+'</span></div>';
-  return '<div class="card'+(isGood(c.stage)?' offer':'')+'"><button class="link" data-act="open-co" data-c="'+c.id+'"><div class="row nw">'+av(c)+'<div class="grow"><b style="overflow-wrap:anywhere"><span class="dot" style="background:'+dc+'"></span>'+esc(c.name||'名称未設定')+'</b><div class="small muted">'+esc(c.location||'勤務地未設定')+'</div></div>'+stagePill(c.stage)+'</div></button><div class="scs">'+B(c.salary!==''&&+c.salary===best.salary,c.salary!==''?esc(c.salary):'–','給与')+RATES.map((r,i)=>B(c.rate[r.k]&&c.rate[r.k]===best[r.k],c.rate[r.k]||'–',['勤務地','仕事','社風','成長'][i])).join('')+'</div><div class="row nw"><div class="bar grow" role="img" aria-label="総合評価 '+(p==null?'未採点':p)+'"><i style="width:'+(p||0)+'%"></i></div><span class="pct">'+(p==null?'未採点':p+'点')+'</span></div></div>'}).join('')+'</div>';
+  return '<div class="card'+(isGood(c.stage)?' offer':'')+'"><button class="link" data-act="open-co" data-c="'+c.id+'"><div class="row nw">'+av(c)+'<div class="grow"><b style="overflow-wrap:anywhere"><span class="dot" style="background:'+dc+'"></span>'+esc(c.name||'名称未設定')+'</b><div class="small muted">'+esc(c.location||'勤務地未設定')+'</div></div>'+stagePill(c.stage)+'</div></button><div class="scs">'+B(c.salary!==''&&+c.salary===best.salary,c.salary!==''?esc(fmtSal(c.salary)):'–','年収')+RATES.map((r,i)=>B(c.rate[r.k]&&c.rate[r.k]===best[r.k],c.rate[r.k]||'–',['勤務地','仕事','社風','成長'][i])).join('')+'</div><div class="row nw"><div class="bar grow" role="img" aria-label="総合評価 '+(p==null?'未採点':p)+'"><i style="width:'+(p||0)+'%"></i></div><span class="pct">'+(p==null?'未採点':p+'点')+'</span></div></div>'}).join('')+'</div>';
  return h;
 }
 
@@ -821,8 +825,9 @@ document.addEventListener('change',async ev=>{
  if(el.id==='file-in'&&el.files[0]){try{const n=normalize(JSON.parse(await el.files[0].text()));askConfirm('いまの端末のデータを、ファイルの内容（企業 '+n.companies.length+'件）で置き換えます。よろしいですか？','置き換える',()=>applyRestore(n))}catch(e){toast('ファイルを読み取れませんでした')}el.value='';return}
  if(ui.tab==='co'&&!topSheet()&&el.id&&el.id.startsWith('f-')){const c=co(ui.sel);if(!c)return;const k=el.id.slice(2),v=el.value.trim();
   if(k==='name'&&!v){el.value=c.name;toast('企業名は空にできません');return}
-  c[k]=k==='salary'?parseSalary(v):v;c.sample=false;commit();updateHeroLight(c)}
+  c[k]=k==='salary'?parseSalary(v):v;if(k==='salary')el.value=fmtSal(c.salary);c.sample=false;commit();updateHeroLight(c)}
 });
+document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.id==='f-salary'&&!ev.isComposing)fmtSalaryEl(el)});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(ui.confirm){ui.confirm=null;renderLayer()}else if(ui.stack.length){ui.stack.pop();render()}}});
 
 loadLocal();saveLocal();render();initCloud();
