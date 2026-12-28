@@ -637,7 +637,7 @@ function driveCard(){
   return '<div class="card tint"><h3>Googleドライブに自動保存中</h3><div class="small">保存済み：'+esc(fmtTs(cloud.savedAt))+(cloud.count?'（企業 '+cloud.count+'件）':'')+'</div><p class="small muted">自分のドライブに「'+DB_TITLE+'」というシートが作られています。変更のたびに、ここへ自動で保存します。</p><div class="row"><a class="btn sm soft" href="'+esc(sheetUrl())+'" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn sm grow" data-act="cloud-save"'+(cloud.busy?' disabled':'')+'>いまの内容を保存</button></div><div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore">Googleドライブから復元</button></div>'+(cloud.prev?'<div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore-prev">ひとつ前のバックアップから復元（'+esc(fmtTs(cloud.prev.savedAt))+'）</button></div>':'')+'<label class="ck small"><input type="checkbox" id="auto-cloud"'+(S.meta.autoCloud?' checked':'')+'> 変更のたびに自動で保存する</label><p class="small muted">このアプリが作ったファイル以外は、見ることも変更することもできません。<button class="btn sm line" data-act="drive-disconnect" style="margin-left:6px">接続を解除</button></p>'+err+'</div>'}
  if(st==='needauth'||sd)return '<div class="card"><h3>Googleドライブに再接続</h3><p class="small muted">接続が切れています。入力した内容はこの端末に保存されています。再接続すると、ドライブにも反映します。</p><button class="btn" data-act="drive-connect">Googleドライブにつなぎ直す</button>'+err+'</div>';
  return '<div class="card tint nudge"><h3>データをGoogleドライブに自動で保存しませんか？</h3><div class="small"><b>おすすめ</b>：スマホを替えても、ブラウザのデータを消しても、元に戻せます。</div><ul class="small nudge-l"><li>ボタンを押して、Googleで許可するだけ（1回）</li><li>保存用のシートが、ドライブに自動で作られます</li><li>このアプリが作ったファイル以外は、見えません</li></ul><button class="btn" data-act="drive-connect">Googleドライブとつなぐ</button><p class="small muted">つながなくても、これまで通り、この端末の中には保存されます。</p>'+err+'</div>'}
-const APP_VER='v5';
+const APP_VER='v6';
 function viewBackup(){
  const lb=S.meta.lastBackupAt;let h=driveCard();
  h+='<div class="card tint"><h3>この端末の保存状態</h3><div>'+(storageOk?'<span class="st-ok">自動保存はオンです</span>':'<span class="st-ng">この環境では端末に保存できません</span>')+'</div><div class="small muted">'+(storageOk?'入力した内容はこの端末のブラウザに保存されます。外には送られません。':'このまま閉じると内容が消えます。下のバックアップで退避してください。')+'</div><div class="small muted">最後の自動保存：'+esc(fmtTs(S.meta.lastSavedAt))+'<br>最後のバックアップ：'+esc(fmtTs(lb))+'</div></div>';
@@ -835,7 +835,13 @@ document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.id==='f-sala
 /* 年収欄：欄に入った直後の最初の入力は、今の値を置き換える（古い「0.1」に数字が足されて変わらない問題の防止）。2回目のタップや削除キーの後は、通常の編集 */
 document.addEventListener('focusin',ev=>{const el=ev.target;if(el&&el.id==='f-salary'){el.dataset.fresh='1';{const n=parseSalary(el.value);if(n!==''&&n<1)el.value=''}setTimeout(()=>{if(el.dataset.fresh==='1')try{el.setSelectionRange(0,el.value.length)}catch(e){}},0)}});
 document.addEventListener('pointerdown',ev=>{const el=ev.target;if(el&&el.id==='f-salary'&&document.activeElement===el)el.dataset.fresh=''},true);
-document.addEventListener('focusout',ev=>{const el=ev.target;if(el&&el.id==='f-salary'){const c=co(ui.sel);if(c)el.value=fmtSal(c.salary)}});
+/* 年収欄：欄を離れる時に、その場で確定する（iPhoneの「完了」ボタンでは、通常の確定が遅れて古い値に戻ることがあるため）。何も入力せず離れたときは、元の値に戻す */
+document.addEventListener('input',ev=>{if(ev.target&&ev.target.id==='f-salary')ev.target.dataset.touched='1'},true);
+document.addEventListener('focusin',ev=>{if(ev.target&&ev.target.id==='f-salary')ev.target.dataset.touched=''},true);
+document.addEventListener('focusout',ev=>{const el=ev.target;if(!el||el.id!=='f-salary')return;const c=co(ui.sel);if(!c)return;
+ if(el.dataset.touched!=='1'){el.value=fmtSal(c.salary);return}
+ const n=parseSalary(el.value);el.value=fmtSal(n);if(n!==c.salary){c.salary=n;c.sample=false;commit();updateHeroLight(c)}
+ const w=document.getElementById('sal-warn');if(w)w.innerHTML=salWarn(c)});
 document.addEventListener('beforeinput',ev=>{const el=ev.target;if(!el||el.id!=='f-salary'||el.dataset.fresh!=='1')return;el.dataset.fresh='';if(/^insert/.test(ev.inputType||'')&&el.selectionStart===el.selectionEnd)el.value=''});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(ui.confirm){ui.confirm=null;renderLayer()}else if(ui.stack.length){ui.stack.pop();render()}}});
 
