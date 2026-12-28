@@ -521,6 +521,7 @@ function stageBlock(c,st){
  const its=c.items.filter(i=>i.stage===st);
  return its.length?'<div class="card tint" data-dl="items" data-st="'+st+'">'+its.map(i=>itemRow(c,i,false,true)).join('')+'</div>':'';
 }
+const salWarn=c=>(c.salary!==''&&+c.salary>0&&+c.salary<1)?'<p class="small" style="color:var(--warn);margin:4px 0">年収が1万円未満になっています。以前の不具合で変わった可能性があります。「450」のように、万円の単位で入れ直してください。</p>':'';
 function heroMeta(c){return (c.salary!==''?'<span class="pill gray">年収 '+esc(fmtSal(c.salary))+'万円</span>':'')+(c.location?'<span class="pill gray">'+esc(c.location)+'</span>':'')}
 function heroBrand(c){return c.brand?'<div id="hero-brand" class="bl">'+esc(cut(c.brand,80))+'</div>':'<div id="hero-brand" class="bl none">セルフブランディングを「基本情報」に書く</div>'}
 function viewCo(){
@@ -572,7 +573,7 @@ function subRate(c){
  const ms=maxSal(),others=S.companies.filter(x=>x.id!==c.id&&x.stage!=='consider'&&x.stage!=='end'&&ratePct(x)!=null);
  const series=[{name:c.name,color:SERIES[0],vals:valsOf(c,ms)}];
  if(others.length){const avg=[0,1,2,3,4].map(i=>{const v=others.map(o=>valsOf(o,ms)[i]).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0});series.push({name:'ほかの選考中企業の平均',color:'#7C97A8',vals:avg,dash:true})}
- let h='<div class="card tint"><h3>条件</h3><label class="rrow"><span>年収（万円）</span><input id="f-salary" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="'+esc(fmtSal(c.salary))+'" placeholder="例：450"></label>'+rateRows(c)+'<p class="small muted">1〜5をタップするだけで構いません。もう一度タップすると解除します。</p></div>';
+ let h='<div class="card tint"><h3>条件</h3><label class="rrow"><span>年収（万円）</span><input id="f-salary" type="text" inputmode="decimal" autocomplete="off" maxlength="12" value="'+esc(fmtSal(c.salary))+'" placeholder="例：450"></label><div id="sal-warn">'+salWarn(c)+'</div>'+rateRows(c)+'<p class="small muted">1〜5をタップするだけで構いません。もう一度タップすると解除します。</p></div>';
  h+='<div class="card"><h3>この企業のバランス</h3>'+radar(series)+'<div class="row small"><span><span class="dot" style="background:'+SERIES[0]+'"></span>'+esc(c.name)+'</span>'+(series[1]?'<span class="muted"><svg width="22" height="8" viewBox="0 0 22 8" aria-hidden="true" style="vertical-align:middle;margin-right:6px"><line x1="1" y1="4" x2="21" y2="4" stroke="#7C97A8" stroke-width="2" stroke-dasharray="5 4"/></svg>ほかの選考中企業の平均（点線）</span>':'')+'</div><p class="small muted">年収は、登録企業の最高額を5として換算しています。</p></div>';
  return h;
 }
@@ -636,11 +637,13 @@ function driveCard(){
   return '<div class="card tint"><h3>Googleドライブに自動保存中</h3><div class="small">保存済み：'+esc(fmtTs(cloud.savedAt))+(cloud.count?'（企業 '+cloud.count+'件）':'')+'</div><p class="small muted">自分のドライブに「'+DB_TITLE+'」というシートが作られています。変更のたびに、ここへ自動で保存します。</p><div class="row"><a class="btn sm soft" href="'+esc(sheetUrl())+'" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn sm grow" data-act="cloud-save"'+(cloud.busy?' disabled':'')+'>いまの内容を保存</button></div><div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore">Googleドライブから復元</button></div>'+(cloud.prev?'<div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore-prev">ひとつ前のバックアップから復元（'+esc(fmtTs(cloud.prev.savedAt))+'）</button></div>':'')+'<label class="ck small"><input type="checkbox" id="auto-cloud"'+(S.meta.autoCloud?' checked':'')+'> 変更のたびに自動で保存する</label><p class="small muted">このアプリが作ったファイル以外は、見ることも変更することもできません。<button class="btn sm line" data-act="drive-disconnect" style="margin-left:6px">接続を解除</button></p>'+err+'</div>'}
  if(st==='needauth'||sd)return '<div class="card"><h3>Googleドライブに再接続</h3><p class="small muted">接続が切れています。入力した内容はこの端末に保存されています。再接続すると、ドライブにも反映します。</p><button class="btn" data-act="drive-connect">Googleドライブにつなぎ直す</button>'+err+'</div>';
  return '<div class="card tint nudge"><h3>データをGoogleドライブに自動で保存しませんか？</h3><div class="small"><b>おすすめ</b>：スマホを替えても、ブラウザのデータを消しても、元に戻せます。</div><ul class="small nudge-l"><li>ボタンを押して、Googleで許可するだけ（1回）</li><li>保存用のシートが、ドライブに自動で作られます</li><li>このアプリが作ったファイル以外は、見えません</li></ul><button class="btn" data-act="drive-connect">Googleドライブとつなぐ</button><p class="small muted">つながなくても、これまで通り、この端末の中には保存されます。</p>'+err+'</div>'}
+const APP_VER='v5';
 function viewBackup(){
  const lb=S.meta.lastBackupAt;let h=driveCard();
  h+='<div class="card tint"><h3>この端末の保存状態</h3><div>'+(storageOk?'<span class="st-ok">自動保存はオンです</span>':'<span class="st-ng">この環境では端末に保存できません</span>')+'</div><div class="small muted">'+(storageOk?'入力した内容はこの端末のブラウザに保存されます。外には送られません。':'このまま閉じると内容が消えます。下のバックアップで退避してください。')+'</div><div class="small muted">最後の自動保存：'+esc(fmtTs(S.meta.lastSavedAt))+'<br>最後のバックアップ：'+esc(fmtTs(lb))+'</div></div>';
  h+='<div class="card"><h3>バックアップコード</h3><p class="small muted">コードをメモアプリやLINEのKeepに貼っておけば、機種変更でも復元できます。登録は不要です。</p><button class="btn soft" data-act="make-code">コードを作る</button>'+(ui.codeOut?'<textarea class="code" id="code-out" readonly aria-label="バックアップコード">'+esc(ui.codeOut)+'</textarea><button class="btn sm" data-act="copy-code">コードをコピー</button>':'')+'<label class="f">コードから復元<textarea class="code" id="code-in" placeholder="JKU2. で始まるコードを貼り付け"></textarea></label><button class="btn sm line" data-act="restore-code">このコードで復元</button></div>';
  h+='<div class="card"><h3>ファイル</h3><p class="small muted">JSONファイルとして保存します。</p>'+(cloud.dl?'<button class="btn soft" data-act="save-file">ファイルに保存</button>':'<p class="small muted">この画面ではファイル保存を使えません。コードを使ってください。</p>')+'<label class="f">ファイルから復元<input type="file" id="file-in" accept=".json,application/json"></label></div>';
+ h+='<div class="card"><h3>アプリの版</h3><p class="small muted">いま動いている版：'+APP_VER+'。更新があれば自動で切り替わります。切り替わらないときは、下のボタンを押してください。データは消えません。</p><button class="btn soft" data-act="check-update">最新の版に更新</button></div>';
  h+='<div class="card"><h3>データの削除</h3><p class="small muted">この端末の企業・記録をすべて消します。バックアップは消えません。</p><button class="btn sm danger" data-act="wipe">すべて削除</button></div>';
  return h;
 }
@@ -754,6 +757,7 @@ document.addEventListener('keydown',ev=>{const g=ev.target.closest&&ev.target.cl
 document.addEventListener('click',async ev=>{
  const el=ev.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,d=el.dataset;const t=topSheet();
  switch(a){
+  case 'check-update':{toast('更新を確認しています…');try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r)await r.update()}catch(e){}setTimeout(()=>location.reload(),600);break}
   case 'undo':{const f=ui.undo;ui.undo=null;$('#toast').hidden=true;if(f)f();break}
   case 'tab':ui.tab=d.t;ui.stack=[];$('#view').scrollTop=0;render();break;
   case 'sel-co':ui.sel=d.c;ui.sub='info';render();break;
@@ -825,17 +829,30 @@ document.addEventListener('change',async ev=>{
  if(el.id==='file-in'&&el.files[0]){try{const n=normalize(JSON.parse(await el.files[0].text()));askConfirm('いまの端末のデータを、ファイルの内容（企業 '+n.companies.length+'件）で置き換えます。よろしいですか？','置き換える',()=>applyRestore(n))}catch(e){toast('ファイルを読み取れませんでした')}el.value='';return}
  if(ui.tab==='co'&&!topSheet()&&el.id&&el.id.startsWith('f-')){const c=co(ui.sel);if(!c)return;const k=el.id.slice(2),v=el.value.trim();
   if(k==='name'&&!v){el.value=c.name;toast('企業名は空にできません');return}
-  c[k]=k==='salary'?parseSalary(v):v;if(k==='salary')el.value=fmtSal(c.salary);c.sample=false;commit();updateHeroLight(c)}
+  c[k]=k==='salary'?parseSalary(v):v;if(k==='salary'){el.value=fmtSal(c.salary);const w=document.getElementById('sal-warn');if(w)w.innerHTML=salWarn(c)}c.sample=false;commit();updateHeroLight(c)}
 });
 document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.id==='f-salary'&&!ev.isComposing)fmtSalaryEl(el)});
 /* 年収欄：欄に入った直後の最初の入力は、今の値を置き換える（古い「0.1」に数字が足されて変わらない問題の防止）。2回目のタップや削除キーの後は、通常の編集 */
-document.addEventListener('focusin',ev=>{const el=ev.target;if(el&&el.id==='f-salary'){el.dataset.fresh='1';setTimeout(()=>{if(el.dataset.fresh==='1')try{el.setSelectionRange(0,el.value.length)}catch(e){}},0)}});
+document.addEventListener('focusin',ev=>{const el=ev.target;if(el&&el.id==='f-salary'){el.dataset.fresh='1';{const n=parseSalary(el.value);if(n!==''&&n<1)el.value=''}setTimeout(()=>{if(el.dataset.fresh==='1')try{el.setSelectionRange(0,el.value.length)}catch(e){}},0)}});
 document.addEventListener('pointerdown',ev=>{const el=ev.target;if(el&&el.id==='f-salary'&&document.activeElement===el)el.dataset.fresh=''},true);
+document.addEventListener('focusout',ev=>{const el=ev.target;if(el&&el.id==='f-salary'){const c=co(ui.sel);if(c)el.value=fmtSal(c.salary)}});
 document.addEventListener('beforeinput',ev=>{const el=ev.target;if(!el||el.id!=='f-salary'||el.dataset.fresh!=='1')return;el.dataset.fresh='';if(/^insert/.test(ev.inputType||'')&&el.selectionStart===el.selectionEnd)el.value=''});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(ui.confirm){ui.confirm=null;renderLayer()}else if(ui.stack.length){ui.stack.pop();render()}}});
 
 loadLocal();saveLocal();render();initCloud();
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+ const hadCtl=!!navigator.serviceWorker.controller;let reloadPending=false;
+ const busy=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||ui.stack.length>0||!!ui.confirm};
+ const tryReload=()=>{if(!reloadPending)return;if(busy())return;reloadPending=false;saveLocal();location.reload()};
+ /* 新しい版に切り替わったら読み込み直す（入力中・シートを開いている間は、終わるまで待つ） */
+ if(hadCtl)navigator.serviceWorker.addEventListener('controllerchange',()=>{reloadPending=true;tryReload()});
+ document.addEventListener('focusout',()=>setTimeout(tryReload,300));
+ navigator.serviceWorker.register('sw.js').then(reg=>{
+  /* ホーム画面のアプリは開き直さなくても再開されるため、画面に戻るたびに更新を確認する */
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){reg.update().catch(()=>{});tryReload()}});
+  reg.update().catch(()=>{});
+ }).catch(()=>{});
+}
 </script>
 </body>
 </html>
