@@ -828,6 +828,10 @@ document.addEventListener('change',async ev=>{
   c[k]=k==='salary'?parseSalary(v):v;if(k==='salary')el.value=fmtSal(c.salary);c.sample=false;commit();updateHeroLight(c)}
 });
 document.addEventListener('input',ev=>{const el=ev.target;if(el&&el.id==='f-salary'&&!ev.isComposing)fmtSalaryEl(el)});
+/* 年収欄：欄に入った直後の最初の入力は、今の値を置き換える（古い「0.1」に数字が足されて変わらない問題の防止）。2回目のタップや削除キーの後は、通常の編集 */
+document.addEventListener('focusin',ev=>{const el=ev.target;if(el&&el.id==='f-salary'){el.dataset.fresh='1';setTimeout(()=>{if(el.dataset.fresh==='1')try{el.setSelectionRange(0,el.value.length)}catch(e){}},0)}});
+document.addEventListener('pointerdown',ev=>{const el=ev.target;if(el&&el.id==='f-salary'&&document.activeElement===el)el.dataset.fresh=''},true);
+document.addEventListener('beforeinput',ev=>{const el=ev.target;if(!el||el.id!=='f-salary'||el.dataset.fresh!=='1')return;el.dataset.fresh='';if(/^insert/.test(ev.inputType||'')&&el.selectionStart===el.selectionEnd)el.value=''});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(ui.confirm){ui.confirm=null;renderLayer()}else if(ui.stack.length){ui.stack.pop();render()}}});
 
 loadLocal();saveLocal();render();initCloud();
