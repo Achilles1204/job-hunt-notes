@@ -637,7 +637,7 @@ function driveCard(){
   return '<div class="card tint"><h3>Googleドライブに自動保存中</h3><div class="small">保存済み：'+esc(fmtTs(cloud.savedAt))+(cloud.count?'（企業 '+cloud.count+'件）':'')+'</div><p class="small muted">自分のドライブに「'+DB_TITLE+'」というシートが作られています。変更のたびに、ここへ自動で保存します。</p><div class="row"><a class="btn sm soft" href="'+esc(sheetUrl())+'" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn sm grow" data-act="cloud-save"'+(cloud.busy?' disabled':'')+'>いまの内容を保存</button></div><div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore">Googleドライブから復元</button></div>'+(cloud.prev?'<div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore-prev">ひとつ前のバックアップから復元（'+esc(fmtTs(cloud.prev.savedAt))+'）</button></div>':'')+'<label class="ck small"><input type="checkbox" id="auto-cloud"'+(S.meta.autoCloud?' checked':'')+'> 変更のたびに自動で保存する</label><p class="small muted">このアプリが作ったファイル以外は、見ることも変更することもできません。<button class="btn sm line" data-act="drive-disconnect" style="margin-left:6px">接続を解除</button></p>'+err+'</div>'}
  if(st==='needauth'||sd)return '<div class="card"><h3>Googleドライブに再接続</h3><p class="small muted">接続が切れています。入力した内容はこの端末に保存されています。再接続すると、ドライブにも反映します。</p><button class="btn" data-act="drive-connect">Googleドライブにつなぎ直す</button>'+err+'</div>';
  return '<div class="card tint nudge"><h3>データをGoogleドライブに自動で保存しませんか？</h3><div class="small"><b>おすすめ</b>：スマホを替えても、ブラウザのデータを消しても、元に戻せます。</div><ul class="small nudge-l"><li>ボタンを押して、Googleで許可するだけ（1回）</li><li>保存用のシートが、ドライブに自動で作られます</li><li>このアプリが作ったファイル以外は、見えません</li></ul><button class="btn" data-act="drive-connect">Googleドライブとつなぐ</button><p class="small muted">つながなくても、これまで通り、この端末の中には保存されます。</p>'+err+'</div>'}
-const APP_VER='v7';
+const APP_VER='v8';
 function viewBackup(){
  const lb=S.meta.lastBackupAt;let h=driveCard();
  h+='<div class="card tint"><h3>この端末の保存状態</h3><div>'+(storageOk?'<span class="st-ok">自動保存はオンです</span>':'<span class="st-ng">この環境では端末に保存できません</span>')+'</div><div class="small muted">'+(storageOk?'入力した内容はこの端末のブラウザに保存されます。外には送られません。':'このまま閉じると内容が消えます。下のバックアップで退避してください。')+'</div><div class="small muted">最後の自動保存：'+esc(fmtTs(S.meta.lastSavedAt))+'<br>最後のバックアップ：'+esc(fmtTs(lb))+'</div></div>';
@@ -763,7 +763,7 @@ document.addEventListener('click',async ev=>{
   case 'undo':{const f=ui.undo;ui.undo=null;$('#toast').hidden=true;if(f)f();break}
   case 'tab':ui.tab=d.t;ui.stack=[];$('#view').scrollTop=0;render();break;
   case 'sel-co':ui.sel=d.c;ui.sub='info';render();break;
-  case 'sub':ui.sub=d.s;render();break;
+  case 'sub':{const v=$('#view'),y=v.scrollTop;ui.sub=d.s;render();/* 中身が短いタブ（選考履歴など）でも、スクロール位置が上に戻らないよう、足りない分だけ下に余白を足す */const need=y-(v.scrollHeight-v.clientHeight);if(need>0){const pd=document.createElement('div');pd.setAttribute('aria-hidden','true');pd.style.cssText='flex:none;height:'+Math.ceil(need)+'px';v.appendChild(pd)}v.scrollTop=y;break}
   case 'open-co':ui.tab='co';ui.sel=d.c;ui.sub='info';ui.stack=[];$('#view').scrollTop=0;render();break;
   case 'und-tog':ui.undOpen=!ui.undOpen;refreshMain();break;
   case 'cmpsort':ui.sort=d.k;render();break;
