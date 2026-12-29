@@ -672,7 +672,7 @@ function driveCard(){
   return '<div class="card tint"><h3>Googleドライブに自動保存中</h3><div class="small">保存済み：'+esc(fmtTs(cloud.savedAt))+(cloud.count?'（企業 '+cloud.count+'件）':'')+'</div><p class="small muted">自分のドライブに「'+DB_TITLE+'」というシートが作られています。変更のたびに、ここへ自動で保存します。</p><div class="row"><a class="btn sm soft" href="'+esc(sheetUrl())+'" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn sm grow" data-act="cloud-save"'+(cloud.busy?' disabled':'')+'>いまの内容を保存</button></div><div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore">Googleドライブから復元</button></div>'+(cloud.prev?'<div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore-prev">ひとつ前のバックアップから復元（'+esc(fmtTs(cloud.prev.savedAt))+'）</button></div>':'')+'<label class="ck small"><input type="checkbox" id="auto-cloud"'+(S.meta.autoCloud?' checked':'')+'> 変更のたびに自動で保存する</label><p class="small muted">このアプリが作ったファイル以外は、見ることも変更することもできません。<button class="btn sm line" data-act="drive-disconnect" style="margin-left:6px">接続を解除</button></p>'+err+'</div>'}
  if(st==='needauth'||sd)return '<div class="card"><h3>Googleドライブに再接続</h3><p class="small muted">接続が切れています。入力した内容はこの端末に保存されています。再接続すると、ドライブにも反映します。</p><button class="btn" data-act="drive-connect">Googleドライブにつなぎ直す</button>'+err+'</div>';
  return '<div class="card tint nudge"><h3>データをGoogleドライブに自動で保存しませんか？</h3><div class="small"><b>おすすめ</b>：スマホを替えても、ブラウザのデータを消しても、元に戻せます。</div><ul class="small nudge-l"><li>ボタンを押して、Googleで許可するだけ（1回）</li><li>保存用のシートが、ドライブに自動で作られます</li><li>このアプリが作ったファイル以外は、見えません</li></ul><button class="btn" data-act="drive-connect">Googleドライブとつなぐ</button><p class="small muted">つながなくても、これまで通り、この端末の中には保存されます。</p>'+err+'</div>'}
-const APP_VER='v10';
+const APP_VER='v11';
 function viewBackup(){
  const lb=S.meta.lastBackupAt;let h=driveCard();
  h+='<div class="card tint"><h3>この端末の保存状態</h3><div>'+(storageOk?'<span class="st-ok">自動保存はオンです</span>':'<span class="st-ng">この環境では端末に保存できません</span>')+'</div><div class="small muted">'+(storageOk?'入力した内容はこの端末のブラウザに保存されます。外には送られません。':'このまま閉じると内容が消えます。下のバックアップで退避してください。')+'</div><div class="small muted">最後の自動保存：'+esc(fmtTs(S.meta.lastSavedAt))+'<br>最後のバックアップ：'+esc(fmtTs(lb))+'</div></div>';
@@ -714,8 +714,8 @@ function renderLayer(){
  $('#layer').innerHTML=h;phrasify($('#layer'));
 }
 function refreshMain(){const m=$('#view'),y=m.scrollTop,cx=candsX();m.innerHTML=({co:viewCo,sched:viewSched,compare:viewCompare,backup:viewBackup})[ui.tab]();phrasify(m);m.scrollTop=y;candsRestore(cx)}
-const candsX=()=>{const e=document.querySelector('.cands');return e?e.scrollLeft:null};
-function candsRestore(x){const e=document.querySelector('.cands');if(!e)return;if(x!=null)e.scrollLeft=x;const b=e.querySelector('.cand[aria-pressed="true"]');if(b){const l=b.offsetLeft-e.offsetLeft,r=l+b.offsetWidth;if(l<e.scrollLeft)e.scrollLeft=Math.max(0,l-8);else if(r>e.scrollLeft+e.clientWidth)e.scrollLeft=r-e.clientWidth+8}}
+const candsX=()=>({c:(document.querySelector('.cands')||{}).scrollLeft,ch:[...document.querySelectorAll('.chips')].map(e=>e.scrollLeft)});
+function candsRestore(x){/* 選考段階などの横に並んだボタンも、押したあとに左端へ戻らないようにする */if(x&&x.ch)document.querySelectorAll('.chips').forEach((e,i)=>{if(x.ch[i])e.scrollLeft=x.ch[i]});const e=document.querySelector('.cands');if(!e)return;if(x&&x.c!=null)e.scrollLeft=x.c;const b=e.querySelector('.cand[aria-pressed="true"]');if(b){const l=b.offsetLeft-e.offsetLeft,r=l+b.offsetWidth;if(l<e.scrollLeft)e.scrollLeft=Math.max(0,l-8);else if(r>e.scrollLeft+e.clientWidth)e.scrollLeft=r-e.clientWidth+8}}
 function render(){
  const m=$('#view'),y=m.scrollTop,cx=candsX();
  const tab=TABS.find(x=>x.id===ui.tab);
