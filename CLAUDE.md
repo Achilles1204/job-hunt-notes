@@ -19,7 +19,7 @@
 - ビルド工程なし。`main` の中身がそのまま GitHub Pages で公開される（Merge 後、1〜2 分で反映）。
 - `index.html`：アプリ本体（HTML・CSS・JavaScript が1ファイルに入っている）。
 - `config.js`：Google クライアントIDの設定のみ。
-- `sw.js`：オフライン用の Service Worker。キャッシュ名は `jhn-v16`（アプリを更新するたびに数字を上げる）。`index.html` の `APP_VER`（画面の「アプリの版」に表示）も、同じ番号にそろえる。更新を自動で確認し、新しい版が来たら読み込み直す仕組みが入っている。
+- `sw.js`：オフライン用の Service Worker。キャッシュ名は `jhn-v17`（アプリを更新するたびに数字を上げる）。`index.html` の `APP_VER`（画面の「アプリの版」に表示）も、同じ番号にそろえる。更新を自動で確認し、新しい版が来たら読み込み直す仕組みが入っている。
 - `manifest.webmanifest`、`icon-*.png`、`apple-touch-icon.png`：ホーム画面に追加するための設定と画像。
 - `privacy.html`：プライバシーポリシー。
 - 保存データには、企業ごとの `color`（アイコン背景色）・`ink`（アイコン文字色）、全体の `customStages`（自作の段階）・`stageNames`（元からある段階の名前の変更）が含まれる。古いデータにこれらが無くても読めるようにしてある。
