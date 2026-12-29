@@ -230,6 +230,12 @@ nav.tabs button[aria-current="page"]{color:#0A6CA8;background:linear-gradient(18
 main{padding-bottom:calc(var(--navh) + var(--navgap) + 24px + env(safe-area-inset-bottom,0px))}
 .fab{bottom:calc(var(--navh) + var(--navgap) + 10px + env(safe-area-inset-bottom,0px))}
 .toast{bottom:calc(var(--navh) + var(--navgap) + 14px + env(safe-area-inset-bottom,0px))}
+
+/* ===== 下のタブ：より透明感のあるガラス（上の設定を上書き） ===== */
+nav.tabs{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.12));-webkit-backdrop-filter:blur(30px) saturate(2.1) brightness(1.04);backdrop-filter:blur(30px) saturate(2.1) brightness(1.04);border:1px solid rgba(255,255,255,.55);box-shadow:0 12px 32px rgba(30,90,130,.16),inset 0 1.5px 0 rgba(255,255,255,.85),inset 0 -1px 0 rgba(255,255,255,.25),inset 0 0 18px rgba(255,255,255,.22)}
+nav.tabs button{color:rgba(10,90,140,.62)}
+nav.tabs button[aria-current="page"]{color:#0A86C8;background:linear-gradient(180deg,rgba(140,210,250,.38),rgba(80,185,245,.22));border:1px solid rgba(255,255,255,.7);box-shadow:0 2px 10px rgba(52,182,242,.22),inset 0 1.5px 0 rgba(255,255,255,.8),inset 0 -6px 12px rgba(52,182,242,.12);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.fab{bottom:-14px;margin-bottom:-14px}
 </style>
 </head>
 <body>
@@ -685,7 +691,7 @@ function driveCard(){
   return '<div class="card tint"><h3>Googleドライブに自動保存中</h3><div class="small">保存済み：'+esc(fmtTs(cloud.savedAt))+(cloud.count?'（企業 '+cloud.count+'件）':'')+'</div><p class="small muted">自分のドライブに「'+DB_TITLE+'」というシートが作られています。変更のたびに、ここへ自動で保存します。</p><div class="row"><a class="btn sm soft" href="'+esc(sheetUrl())+'" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn sm grow" data-act="cloud-save"'+(cloud.busy?' disabled':'')+'>いまの内容を保存</button></div><div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore">Googleドライブから復元</button></div>'+(cloud.prev?'<div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore-prev">ひとつ前のバックアップから復元（'+esc(fmtTs(cloud.prev.savedAt))+'）</button></div>':'')+'<label class="ck small"><input type="checkbox" id="auto-cloud"'+(S.meta.autoCloud?' checked':'')+'> 変更のたびに自動で保存する</label><p class="small muted">このアプリが作ったファイル以外は、見ることも変更することもできません。<button class="btn sm line" data-act="drive-disconnect" style="margin-left:6px">接続を解除</button></p>'+err+'</div>'}
  if(st==='needauth'||sd)return '<div class="card"><h3>Googleドライブに再接続</h3><p class="small muted">接続が切れています。入力した内容はこの端末に保存されています。再接続すると、ドライブにも反映します。</p><button class="btn" data-act="drive-connect">Googleドライブにつなぎ直す</button>'+err+'</div>';
  return '<div class="card tint nudge"><h3>データをGoogleドライブに自動で保存しませんか？</h3><div class="small"><b>おすすめ</b>：スマホを替えても、ブラウザのデータを消しても、元に戻せます。</div><ul class="small nudge-l"><li>ボタンを押して、Googleで許可するだけ（1回）</li><li>保存用のシートが、ドライブに自動で作られます</li><li>このアプリが作ったファイル以外は、見えません</li></ul><button class="btn" data-act="drive-connect">Googleドライブとつなぐ</button><p class="small muted">つながなくても、これまで通り、この端末の中には保存されます。</p>'+err+'</div>'}
-const APP_VER='v15';
+const APP_VER='v16';
 function viewBackup(){
  const lb=S.meta.lastBackupAt;let h=driveCard();
  h+='<div class="card tint"><h3>この端末の保存状態</h3><div>'+(storageOk?'<span class="st-ok">自動保存はオンです</span>':'<span class="st-ng">この環境では端末に保存できません</span>')+'</div><div class="small muted">'+(storageOk?'入力した内容はこの端末のブラウザに保存されます。外には送られません。':'このまま閉じると内容が消えます。下のバックアップで退避してください。')+'</div><div class="small muted">最後の自動保存：'+esc(fmtTs(S.meta.lastSavedAt))+'<br>最後のバックアップ：'+esc(fmtTs(lb))+'</div></div>';
