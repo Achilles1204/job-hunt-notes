@@ -109,6 +109,8 @@ nav.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1
 .hexpal{display:block;width:100%;max-width:360px;height:auto;margin:6px auto 14px;touch-action:manipulation}
 .avbtn{position:relative;appearance:none;flex:none;border:0;background:none;padding:0;border-radius:50%;cursor:pointer}
 .a0{background:#D8F0FC;color:#0A6FA6}.a1{background:#DDF3E8;color:#0F7A52}.a2{background:#EADFFB;color:#5A3BB5}.a3{background:#FDE9CF;color:#9A5A00}.a4{background:#FBDDE3;color:#A3304B}
+.fab{position:sticky;bottom:4px;align-self:flex-end;margin-top:auto;flex:none;z-index:7;border:0;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700;font-size:15px;min-height:52px;padding:0 22px;border-radius:999px;box-shadow:0 6px 18px rgba(30,90,130,.35);cursor:pointer;white-space:nowrap}
+.fab:disabled{opacity:.45;box-shadow:none}
 .cands{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:18px 0 6px;margin-top:-16px;position:sticky;top:-16px;z-index:6;background:var(--bg)}
 .cand{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;cursor:pointer}
 .cand[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
@@ -592,7 +594,7 @@ document.addEventListener('pointerup',swEnd);document.addEventListener('pointerc
 document.addEventListener('keydown',ev=>{const a=ev.target.closest&&ev.target.closest('[data-sw]');if(a&&(ev.key==='Delete'||ev.key==='Backspace')){ev.preventDefault();dismissCf(a.dataset.sw)}});
 function viewSched(){
  const d=datedItems(),dis=S.meta.dismissed||[],cf=conflicts().filter(x=>!dis.includes(cfKey(x))),swA=x=>'data-sw="'+esc(cfKey(x))+'" tabindex="0"';
- let h='<button class="btn block" data-act="new-item"'+(S.companies.length?'':' disabled')+'>履歴を追加</button>';
+ let h='';
  if(cf.length){h+='<section class="sec"><h2><span>要調整</span><span class="small muted" style="font-weight:400">左にスワイプで削除</span></h2>';
   cf.forEach(x=>{
    if(x.k==='same')h+='<div class="alert'+(x.clash?' bad':'')+'" '+swA(x)+'><b>'+esc(fmtD(x.date))+'に、'+new Set(x.g.map(y=>y.c.id)).size+'社の予定が重なっています。</b><div class="small">'+x.g.map(y=>esc(y.c.name)+'（'+esc(y.i.title)+(y.i.time?' '+esc(y.i.time):'')+'）').join('、')+'</div>'+(x.clash?'<div class="small" style="color:var(--bad)">開始時刻が同じものがあります。</div>':'<div class="small muted">時間が重ならないか確認しましょう。</div>')+'</div>';
@@ -606,6 +608,7 @@ function viewSched(){
  dates.forEach(dt=>{h+='<section class="sec"><h2><span>'+esc(fmtD(dt))+'</span>'+relPill(diffDays(dt))+'</h2><div class="card">'+groups[dt].map(x=>row(x)).join('')+'</div></section>'});
  const und=[];S.companies.forEach(c=>{if(c.stage!=='end')c.items.forEach(i=>{if(!i.done&&!i.date)und.push({c,i})})});
  if(und.length)h+='<section class="sec"><h2><button class="fold" data-act="und-tog" aria-expanded="'+!!ui.undOpen+'"><span>日付未設定</span><span class="small muted" style="font-weight:400">'+und.length+'件<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button></h2>'+(ui.undOpen?'<div class="card">'+und.map(x=>row(x)).join('')+'</div>':'')+'</section>';
+ h+='<button class="fab" data-act="new-item"'+(S.companies.length?'':' disabled')+'><span aria-hidden="true">＋</span> 履歴を追加</button>';
  return h;
 }
 
@@ -637,7 +640,7 @@ function driveCard(){
   return '<div class="card tint"><h3>Googleドライブに自動保存中</h3><div class="small">保存済み：'+esc(fmtTs(cloud.savedAt))+(cloud.count?'（企業 '+cloud.count+'件）':'')+'</div><p class="small muted">自分のドライブに「'+DB_TITLE+'」というシートが作られています。変更のたびに、ここへ自動で保存します。</p><div class="row"><a class="btn sm soft" href="'+esc(sheetUrl())+'" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn sm grow" data-act="cloud-save"'+(cloud.busy?' disabled':'')+'>いまの内容を保存</button></div><div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore">Googleドライブから復元</button></div>'+(cloud.prev?'<div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore-prev">ひとつ前のバックアップから復元（'+esc(fmtTs(cloud.prev.savedAt))+'）</button></div>':'')+'<label class="ck small"><input type="checkbox" id="auto-cloud"'+(S.meta.autoCloud?' checked':'')+'> 変更のたびに自動で保存する</label><p class="small muted">このアプリが作ったファイル以外は、見ることも変更することもできません。<button class="btn sm line" data-act="drive-disconnect" style="margin-left:6px">接続を解除</button></p>'+err+'</div>'}
  if(st==='needauth'||sd)return '<div class="card"><h3>Googleドライブに再接続</h3><p class="small muted">接続が切れています。入力した内容はこの端末に保存されています。再接続すると、ドライブにも反映します。</p><button class="btn" data-act="drive-connect">Googleドライブにつなぎ直す</button>'+err+'</div>';
  return '<div class="card tint nudge"><h3>データをGoogleドライブに自動で保存しませんか？</h3><div class="small"><b>おすすめ</b>：スマホを替えても、ブラウザのデータを消しても、元に戻せます。</div><ul class="small nudge-l"><li>ボタンを押して、Googleで許可するだけ（1回）</li><li>保存用のシートが、ドライブに自動で作られます</li><li>このアプリが作ったファイル以外は、見えません</li></ul><button class="btn" data-act="drive-connect">Googleドライブとつなぐ</button><p class="small muted">つながなくても、これまで通り、この端末の中には保存されます。</p>'+err+'</div>'}
-const APP_VER='v8';
+const APP_VER='v9';
 function viewBackup(){
  const lb=S.meta.lastBackupAt;let h=driveCard();
  h+='<div class="card tint"><h3>この端末の保存状態</h3><div>'+(storageOk?'<span class="st-ok">自動保存はオンです</span>':'<span class="st-ng">この環境では端末に保存できません</span>')+'</div><div class="small muted">'+(storageOk?'入力した内容はこの端末のブラウザに保存されます。外には送られません。':'このまま閉じると内容が消えます。下のバックアップで退避してください。')+'</div><div class="small muted">最後の自動保存：'+esc(fmtTs(S.meta.lastSavedAt))+'<br>最後のバックアップ：'+esc(fmtTs(lb))+'</div></div>';
