@@ -109,7 +109,7 @@ nav.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1
 .hexpal{display:block;width:100%;max-width:360px;height:auto;margin:6px auto 14px;touch-action:manipulation}
 .avbtn{position:relative;appearance:none;flex:none;border:0;background:none;padding:0;border-radius:50%;cursor:pointer}
 .a0{background:#D8F0FC;color:#0A6FA6}.a1{background:#DDF3E8;color:#0F7A52}.a2{background:#EADFFB;color:#5A3BB5}.a3{background:#FDE9CF;color:#9A5A00}.a4{background:#FBDDE3;color:#A3304B}
-.cands{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}
+.cands{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:18px 0 6px;margin-top:-16px;position:sticky;top:-16px;z-index:6;background:var(--bg)}
 .cand{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;cursor:pointer}
 .cand[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
 .cand{touch-action:pan-x;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -637,7 +637,7 @@ function driveCard(){
   return '<div class="card tint"><h3>Googleドライブに自動保存中</h3><div class="small">保存済み：'+esc(fmtTs(cloud.savedAt))+(cloud.count?'（企業 '+cloud.count+'件）':'')+'</div><p class="small muted">自分のドライブに「'+DB_TITLE+'」というシートが作られています。変更のたびに、ここへ自動で保存します。</p><div class="row"><a class="btn sm soft" href="'+esc(sheetUrl())+'" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn sm grow" data-act="cloud-save"'+(cloud.busy?' disabled':'')+'>いまの内容を保存</button></div><div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore">Googleドライブから復元</button></div>'+(cloud.prev?'<div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore-prev">ひとつ前のバックアップから復元（'+esc(fmtTs(cloud.prev.savedAt))+'）</button></div>':'')+'<label class="ck small"><input type="checkbox" id="auto-cloud"'+(S.meta.autoCloud?' checked':'')+'> 変更のたびに自動で保存する</label><p class="small muted">このアプリが作ったファイル以外は、見ることも変更することもできません。<button class="btn sm line" data-act="drive-disconnect" style="margin-left:6px">接続を解除</button></p>'+err+'</div>'}
  if(st==='needauth'||sd)return '<div class="card"><h3>Googleドライブに再接続</h3><p class="small muted">接続が切れています。入力した内容はこの端末に保存されています。再接続すると、ドライブにも反映します。</p><button class="btn" data-act="drive-connect">Googleドライブにつなぎ直す</button>'+err+'</div>';
  return '<div class="card tint nudge"><h3>データをGoogleドライブに自動で保存しませんか？</h3><div class="small"><b>おすすめ</b>：スマホを替えても、ブラウザのデータを消しても、元に戻せます。</div><ul class="small nudge-l"><li>ボタンを押して、Googleで許可するだけ（1回）</li><li>保存用のシートが、ドライブに自動で作られます</li><li>このアプリが作ったファイル以外は、見えません</li></ul><button class="btn" data-act="drive-connect">Googleドライブとつなぐ</button><p class="small muted">つながなくても、これまで通り、この端末の中には保存されます。</p>'+err+'</div>'}
-const APP_VER='v6';
+const APP_VER='v7';
 function viewBackup(){
  const lb=S.meta.lastBackupAt;let h=driveCard();
  h+='<div class="card tint"><h3>この端末の保存状態</h3><div>'+(storageOk?'<span class="st-ok">自動保存はオンです</span>':'<span class="st-ng">この環境では端末に保存できません</span>')+'</div><div class="small muted">'+(storageOk?'入力した内容はこの端末のブラウザに保存されます。外には送られません。':'このまま閉じると内容が消えます。下のバックアップで退避してください。')+'</div><div class="small muted">最後の自動保存：'+esc(fmtTs(S.meta.lastSavedAt))+'<br>最後のバックアップ：'+esc(fmtTs(lb))+'</div></div>';
@@ -678,13 +678,15 @@ function renderLayer(){
  if(ui.confirm)h+='<div class="scrim" style="z-index:29"></div><div class="dlg" role="alertdialog" aria-modal="true"><p>'+esc(ui.confirm.msg)+'</p><div class="row"><button class="btn line grow" data-act="conf-no">'+esc(ui.confirm.no||'やめる')+'</button><button class="btn grow" data-act="conf-ok">'+esc(ui.confirm.ok)+'</button></div></div>';
  $('#layer').innerHTML=h;phrasify($('#layer'));
 }
-function refreshMain(){const m=$('#view'),y=m.scrollTop;m.innerHTML=({co:viewCo,sched:viewSched,compare:viewCompare,backup:viewBackup})[ui.tab]();phrasify(m);m.scrollTop=y}
+function refreshMain(){const m=$('#view'),y=m.scrollTop,cx=candsX();m.innerHTML=({co:viewCo,sched:viewSched,compare:viewCompare,backup:viewBackup})[ui.tab]();phrasify(m);m.scrollTop=y;candsRestore(cx)}
+const candsX=()=>{const e=document.querySelector('.cands');return e?e.scrollLeft:null};
+function candsRestore(x){const e=document.querySelector('.cands');if(!e)return;if(x!=null)e.scrollLeft=x;const b=e.querySelector('.cand[aria-pressed="true"]');if(b){const l=b.offsetLeft-e.offsetLeft,r=l+b.offsetWidth;if(l<e.scrollLeft)e.scrollLeft=Math.max(0,l-8);else if(r>e.scrollLeft+e.clientWidth)e.scrollLeft=r-e.clientWidth+8}}
 function render(){
- const m=$('#view'),y=m.scrollTop;
+ const m=$('#view'),y=m.scrollTop,cx=candsX();
  const tab=TABS.find(x=>x.id===ui.tab);
  $('#nav').innerHTML=TABS.map(x=>'<button data-act="tab" data-t="'+x.id+'"'+(x.id===ui.tab?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x.ic+'</svg>'+x.label+'</button>').join('');
  m.innerHTML=({co:viewCo,sched:viewSched,compare:viewCompare,backup:viewBackup})[ui.tab]();
- phrasify(m);m.scrollTop=y;renderLayer();
+ phrasify(m);m.scrollTop=y;candsRestore(cx);renderLayer();
 }
 const toggle=(arr,id)=>{const i=arr.indexOf(id);if(i>=0)arr.splice(i,1);else arr.push(id)};
 function updateHeroLight(c){
