@@ -221,6 +221,21 @@ input[type=text],input[type=url],input[type=number],input[type=date],input[type=
 .sheet-h{border-bottom:1px solid rgba(10,134,200,.10)}
 .toast{background:rgba(24,55,72,.78);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 24px rgba(6,30,44,.3)}
 .item.dragging{background:var(--glass-strong)}
+
+/* ===== 下のタブ：画面に浮かぶ、細長い楕円形のガラス ===== */
+:root{--navh:66px;--navgap:10px}
+nav.tabs{position:absolute;z-index:10;left:14px;right:14px;bottom:calc(var(--navgap) + env(safe-area-inset-bottom,0px));padding:5px;gap:2px;border:1px solid rgba(255,255,255,.85);border-radius:999px;background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(24px) saturate(1.8);backdrop-filter:blur(24px) saturate(1.8);box-shadow:0 10px 30px rgba(30,90,130,.22),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.4)}
+nav.tabs button{margin:0;min-height:54px;border-radius:999px;padding:6px 0 5px;gap:1px;transition:background .2s,color .2s}
+nav.tabs button[aria-current="page"]{color:#0A6CA8;background:linear-gradient(180deg,rgba(176,226,252,.95),rgba(120,200,247,.85));border:1px solid rgba(255,255,255,.75);box-shadow:0 3px 12px rgba(52,182,242,.4),inset 0 1px 0 rgba(255,255,255,.8)}
+main{padding-bottom:calc(var(--navh) + var(--navgap) + 24px + env(safe-area-inset-bottom,0px))}
+.fab{bottom:calc(var(--navh) + var(--navgap) + 10px + env(safe-area-inset-bottom,0px))}
+.toast{bottom:calc(var(--navh) + var(--navgap) + 14px + env(safe-area-inset-bottom,0px))}
+
+/* ===== 下のタブ：色は「淡い白ガラス＋選択中は淡い水色のピル・青い文字」（上の設定を上書き） ===== */
+nav.tabs{background:rgba(255,255,255,.5);-webkit-backdrop-filter:blur(28px) saturate(1.9);backdrop-filter:blur(28px) saturate(1.9);border:1px solid rgba(255,255,255,.8);box-shadow:0 10px 30px rgba(30,90,130,.16),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 0 16px rgba(255,255,255,.35)}
+nav.tabs button{color:var(--muted)}
+nav.tabs button[aria-current="page"]{color:var(--accent-ink);background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(222,242,249,.9));border:1px solid rgba(255,255,255,.95);box-shadow:0 3px 12px rgba(52,182,242,.28),inset 0 1px 0 #fff,inset 0 -5px 10px rgba(170,215,240,.28);-webkit-backdrop-filter:none;backdrop-filter:none}
+.fab{bottom:-14px;margin-bottom:-14px}
 </style>
 </head>
 <body>
@@ -676,7 +691,7 @@ function driveCard(){
   return '<div class="card tint"><h3>Googleドライブに自動保存中</h3><div class="small">保存済み：'+esc(fmtTs(cloud.savedAt))+(cloud.count?'（企業 '+cloud.count+'件）':'')+'</div><p class="small muted">自分のドライブに「'+DB_TITLE+'」というシートが作られています。変更のたびに、ここへ自動で保存します。</p><div class="row"><a class="btn sm soft" href="'+esc(sheetUrl())+'" target="_blank" rel="noopener noreferrer">シートを開く</a><button class="btn sm grow" data-act="cloud-save"'+(cloud.busy?' disabled':'')+'>いまの内容を保存</button></div><div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore">Googleドライブから復元</button></div>'+(cloud.prev?'<div class="row" style="margin-top:6px"><button class="btn sm line grow" data-act="cloud-restore-prev">ひとつ前のバックアップから復元（'+esc(fmtTs(cloud.prev.savedAt))+'）</button></div>':'')+'<label class="ck small"><input type="checkbox" id="auto-cloud"'+(S.meta.autoCloud?' checked':'')+'> 変更のたびに自動で保存する</label><p class="small muted">このアプリが作ったファイル以外は、見ることも変更することもできません。<button class="btn sm line" data-act="drive-disconnect" style="margin-left:6px">接続を解除</button></p>'+err+'</div>'}
  if(st==='needauth'||sd)return '<div class="card"><h3>Googleドライブに再接続</h3><p class="small muted">接続が切れています。入力した内容はこの端末に保存されています。再接続すると、ドライブにも反映します。</p><button class="btn" data-act="drive-connect">Googleドライブにつなぎ直す</button>'+err+'</div>';
  return '<div class="card tint nudge"><h3>データをGoogleドライブに自動で保存しませんか？</h3><div class="small"><b>おすすめ</b>：スマホを替えても、ブラウザのデータを消しても、元に戻せます。</div><ul class="small nudge-l"><li>ボタンを押して、Googleで許可するだけ（1回）</li><li>保存用のシートが、ドライブに自動で作られます</li><li>このアプリが作ったファイル以外は、見えません</li></ul><button class="btn" data-act="drive-connect">Googleドライブとつなぐ</button><p class="small muted">つながなくても、これまで通り、この端末の中には保存されます。</p>'+err+'</div>'}
-const APP_VER='v14';
+const APP_VER='v17';
 function viewBackup(){
  const lb=S.meta.lastBackupAt;let h=driveCard();
  h+='<div class="card tint"><h3>この端末の保存状態</h3><div>'+(storageOk?'<span class="st-ok">自動保存はオンです</span>':'<span class="st-ng">この環境では端末に保存できません</span>')+'</div><div class="small muted">'+(storageOk?'入力した内容はこの端末のブラウザに保存されます。外には送られません。':'このまま閉じると内容が消えます。下のバックアップで退避してください。')+'</div><div class="small muted">最後の自動保存：'+esc(fmtTs(S.meta.lastSavedAt))+'<br>最後のバックアップ：'+esc(fmtTs(lb))+'</div></div>';
